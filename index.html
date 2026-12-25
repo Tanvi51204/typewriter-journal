@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Typewriter journal</title>
+<meta name="description" content="A daily journal you type on paper. One day, one page, kept in your own browser.">
+<meta name="theme-color" content="#1f5560">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="#write">Typewriter journal</a>
+  <nav>
+    <button id="sound" type="button"></button>
+    <a id="to-write" href="#write">Typewriter</a>
+    <a id="to-desk" href="#desk">Desk</a>
+    <button id="pull" class="main" type="button">Pull the page out</button>
+  </nav>
+</header>
+<p id="trouble" role="alert" hidden></p>
+
+<main id="view-write" hidden>
+  <h1 class="sr">Today’s page</h1>
+  <div id="stage">
+    <div id="carriage">
+      <div id="slot"><div id="sheet" class="paper" aria-hidden="true"><p id="sheet-date"></p><div id="lines"></div></div></div>
+      <div id="platen" aria-hidden="true"></div>
+    </div>
+    <textarea id="typing" aria-label="Today’s journal page" spellcheck="false" autocomplete="off"></textarea>
+    <div id="machine" aria-hidden="true">
+      <div id="guide"><i id="hammer"></i></div>
+      <div id="deck"><i class="spool"></i><b>One a day</b><i class="spool"></i></div>
+      <div id="keys"></div>
+    </div>
+    <div id="done" hidden>
+      <h2>Today’s page is finished</h2>
+      <p>It’s on your desk. A fresh sheet will be here tomorrow.</p>
+      <a id="read-today" class="main">Read today’s page</a>
+    </div>
+  </div>
+</main>
+
+<main id="view-desk" hidden>
+  <h1>Your desk</h1>
+  <p id="waiting" hidden><a href="#write"></a></p>
+  <div id="months"></div>
+  <footer>
+    <p>Your pages are kept only in this browser, on this device. Clearing browser data erases them, and Safari may do that itself if you don’t visit for a week. Download a backup now and then.</p>
+    <button id="backup" type="button">Download a backup</button>
+    <label class="button" for="restore">Restore from a backup</label>
+    <input id="restore" class="sr" type="file" accept=".json,application/json">
+  </footer>
+</main>
+
+<main id="view-read" hidden>
+  <nav id="turn" aria-label="Pages"><a id="older">Older</a><a id="newer">Newer</a></nav>
+  <div id="spread">
+    <article class="paper">
+      <h1 id="read-date" tabindex="-1"></h1>
+      <div id="read-text"></div>
+    </article>
+    <aside aria-label="Margin notes">
+      <ul id="notes"></ul>
+      <form id="add-note">
+        <label for="note">Add a note in the margin</label>
+        <textarea id="note" rows="3"></textarea>
+        <button type="submit">Type the note</button>
+      </form>
+      <button id="throw" class="quiet" type="button">Throw this page away</button>
+    </aside>
+  </div>
+</main>
+
+<div id="toast" role="status"><span id="toast-text"></span><button id="toast-undo" type="button" hidden></button></div>
+<noscript><p>This journal needs JavaScript to run.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
