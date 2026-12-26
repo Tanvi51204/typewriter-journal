@@ -31,7 +31,7 @@ button:hover, .button:hover { background: var(--shade); }
 a.main, button.main { background: var(--burgundy); color: var(--butter); border-color: var(--burgundy); }
 button.main:hover, a.main:hover { background: var(--burgundy-dark); }
 button:disabled { opacity: .5; cursor: default; }
-input:focus-visible + *, .button:has(+ input:focus-visible) { outline: 3px solid var(--burgundy); outline-offset: 3px; }
+.button:has(+ input:focus-visible) { outline: 3px solid var(--burgundy); outline-offset: 3px; }
 
 header { position: relative; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 8px 20px; padding: 10px clamp(16px, 3vw, 36px); background: var(--blue); }
 .brand { font-size: 28px; text-decoration: none; }
@@ -90,9 +90,17 @@ body.writing { height: var(--view, 100dvh); min-height: 0; overflow: clip; displ
 #small { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; font-size: 15px; }
 #small a, #view-desk footer a { display: inline-flex; align-items: center; min-height: 44px; }
 #small .quiet { margin: 0; }
-dialog { max-width: 440px; padding: 28px; border: 2px solid var(--burgundy); border-radius: 14px 5px 12px 6px / 6px 13px 5px 14px; background: var(--paper); color: var(--burgundy); }
+dialog { width: calc(100% - 32px); max-width: 440px; padding: 28px; border: 2px solid var(--burgundy); border-radius: 14px 5px 12px 6px / 6px 13px 5px 14px; background: var(--paper); color: var(--burgundy); }
 dialog::backdrop { background: rgb(56 4 15 / .45); }
 dialog button { margin: 0 8px 8px 0; }
+dialog p { margin: 12px 0; }
+dialog label { display: block; margin-top: 16px; font-weight: 500; }
+dialog input:not([type="checkbox"]) { width: 100%; min-height: 44px; margin-top: 4px; padding: 6px 12px; border: 1.5px solid currentColor; border-radius: 8px; background: #fff; color: var(--ink); font: 16px/1.4 Poppins, sans-serif; }
+dialog .hint { margin: 4px 0 0; font-size: 14px; }
+dialog .problem { min-height: 24px; margin: 8px 0; font-weight: 500; }
+dialog .tick { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; }
+dialog .tick input { width: 20px; height: 20px; accent-color: var(--burgundy); }
+#code { padding: 14px; border-radius: 8px; background: var(--butter); font: 20px/1.6 var(--type); text-align: center; user-select: all; -webkit-user-select: all; }
 #policy { max-width: 720px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 48px) 80px; }
 #policy h1 { font-size: clamp(36px, 5vw, 52px); }
 #policy h2 { margin-top: 32px; font-size: 24px; }

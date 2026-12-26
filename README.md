@@ -22,6 +22,15 @@ Then open http://localhost:8000. Any static host works for putting it online.
 
 Accounts use [Supabase](https://supabase.com). To set up a new project, run `supabase/schema.sql` in its SQL Editor, turn on Google sign-in, and put the project's URL and publishable key in `js/config.js`. The URL also appears in the security policy at the top of `index.html`. Never add a secret key: everything in this repo is public.
 
+### Lock my journal
+
+Optional end-to-end encryption for saved pages, using the browser's own Web Crypto.
+
+- Each locked journal has a random AES-256-GCM key. The database holds it only wrapped by two keys, stretched with PBKDF2 from the journal password and the recovery code. Neither secret leaves the browser.
+- Page text, margin notes and finishing times are encrypted. The database still shows the owner, the date, when it was saved and the rough length.
+- `lock_journal` and `unlock_journal` in `supabase/schema.sql` replace every page in one transaction, and a trigger refuses unencrypted pages from a locked journal.
+- Pages on a signed-in device aren't encrypted there, and neither are downloads.
+
 ## Tests
 
 ```bash
@@ -36,6 +45,7 @@ npm test
 | `js/layout.js` | Breaking text into lines |
 | `js/store.js` | Saving, locking, notes, backups |
 | `js/account.js` | Signing in, and talking to Supabase |
+| `js/lock.js` | "Lock my journal": encrypting pages before they're saved to an account |
 | `js/sync.js` | Keeping this device and the account the same |
 | `js/sound.js` | Typewriter sounds, generated in the browser |
 | `js/sketch.js` | The hand-drawn typewriter |

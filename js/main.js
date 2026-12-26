@@ -3,6 +3,7 @@ import { isDay, longDate, monthName, shortDate, dayOf } from './dates.js';
 import { inkedText } from './ink.js';
 import { drawDesk, drawLines, drawPegs, drawTypewriter } from './sketch.js';
 import { available, createAccount, SESSION } from './account.js';
+import { newRecoveryCode } from './lock.js';
 import * as sound from './sound.js';
 import * as typewriter from './typewriter.js';
 
@@ -196,7 +197,7 @@ function hangPages() {
   const first = narrow ? 252 : 382;
   // Make room for the things on the desk when pages hang right above them.
   $('months').style.marginBottom = `${last && last.right > right - first * scale - 16 ? 84 + 190 * scale : 84}px`;
-  const base = signedIn && accountKnown ? $('account') : main.querySelector('footer');
+  const base = signedIn && !needsOpening && accountKnown ? $('account') : main.querySelector('footer');
   const edge = place(base).y - 34;
   const placed = [
     ...(narrow ? [] : [{ thing: 'mug', x: right - 382 * scale }]),
@@ -343,11 +344,15 @@ $('throw').addEventListener('click', () => {
   });
 });
 
+function download(file, name) {
+  const url = URL.createObjectURL(file);
+  element('a', { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
 $('backup').addEventListener('click', () => {
   const file = new Blob([JSON.stringify(store.backup(), null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(file);
-  element('a', { href: url, download: `clackety-backup-${store.today()}.json` }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  download(file, `clackety-backup-${store.today()}.json`);
 });
 
 $('restore').addEventListener('change', async () => {
@@ -383,13 +388,14 @@ $('sound').addEventListener('click', () => {
 
 let accountKnown = false;
 let signedIn = false;
+let needsOpening = false; // signed in, but the journal is locked on this device
 
 // Signed out, the invitation shows on the main page and above the pages.
 // Signed in, the account sits below the pages and leaves the main page clear.
 function placeAccount() {
   const onPages = route().view === 'pages';
   const box = $('account');
-  if (signedIn) {
+  if (signedIn && !needsOpening) {
     if (box.previousElementSibling !== $('months')) $('months').after(box);
   } else if (onPages) {
     if (box.nextElementSibling !== $('empty')) $('empty').before(box);
@@ -400,10 +406,14 @@ function placeAccount() {
   hangPages();
 }
 
-function showAccount({ status, email }) {
-  const inside = ['saving', 'saved', 'behind'].includes(status) && email;
+function showAccount({ status, email, locked }) {
+  const inside = ['saving', 'saved', 'behind', 'locked'].includes(status) && email;
   accountKnown = true;
   signedIn = Boolean(inside);
+  needsOpening = signedIn && status === 'locked';
+  $('unlock').hidden = !needsOpening;
+  $('lock').hidden = !signedIn || locked;
+  $('lock-off').hidden = !signedIn || !locked || needsOpening;
   placeAccount();
   $('sign-in').hidden = Boolean(inside);
   $('sign-out').hidden = !inside;
@@ -411,7 +421,8 @@ function showAccount({ status, email }) {
   $('account-text').textContent = {
     'signed-out': 'Sign in to keep your pages safe and open them on any device.',
     saving: `Saving to ${email}…`,
-    saved: `Your pages are saved to ${email}.`,
+    saved: locked ? `Your pages are locked, and saved to ${email}.` : `Your pages are saved to ${email}.`,
+    locked: 'Your journal is locked. Open it with your journal password.',
     behind: inside
       ? `Some pages aren’t in your account yet. They’re safe on this device, and Clackety will keep trying.`
       : 'Clackety couldn’t reach your account. Your pages here are safe.',
@@ -448,6 +459,10 @@ $('sign-out').addEventListener('click', async () => {
     return;
   }
   show();
+  if (done === 'kept') {
+    toast('Signed out. Any pages on this device are still here.');
+    return;
+  }
   toast(store.draft().text.trim()
     ? 'Signed out. The page you’re still writing is on this device.'
     : 'Signed out. Your pages are in your account.');
@@ -465,6 +480,112 @@ $('delete-yes').addEventListener('click', async () => {
   }
   $('delete-yes').disabled = false;
   $('delete-dialog').close();
+});
+
+/* Lock my journal */
+
+for (const button of document.querySelectorAll('dialog .close')) {
+  button.addEventListener('click', () => button.closest('dialog').close());
+}
+
+function openForm(dialog, form) {
+  for (const f of $(dialog).querySelectorAll('form')) f.hidden = f.id !== form;
+  if (!$(dialog).open) $(dialog).showModal();
+  $(form).querySelector('input').focus();
+}
+
+// Passwords and codes don't stay in the page once a dialog closes.
+function clearForms(dialog) {
+  for (const f of $(dialog).querySelectorAll('form')) f.reset();
+  for (const p of $(dialog).querySelectorAll('.problem')) p.textContent = '';
+}
+
+// Runs a form's work with its button resting, and shows what it returns, if
+// anything, as the problem.
+function onSubmit(form, problem, work) {
+  $(form).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const button = $(form).querySelector('[type="submit"]');
+    if (button.disabled) return;
+    button.disabled = true;
+    $(problem).textContent = '';
+    try { $(problem).textContent = (await work()) ?? ''; } finally { button.disabled = false; }
+  });
+}
+
+$('lock').addEventListener('click', () => openForm('lock-dialog', 'lock-password'));
+$('lock-dialog').addEventListener('close', () => { clearForms('lock-dialog'); $('code').textContent = ''; });
+
+onSubmit('lock-password', 'lock-problem', () => {
+  if ($('new-password').value !== $('same-password').value) return 'Those two don’t match.';
+  $('code').textContent = newRecoveryCode();
+  openForm('lock-dialog', 'lock-code');
+  return null;
+});
+
+$('copy-code').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('code').textContent);
+    $('code-problem').textContent = 'Copied. Paste it somewhere safe.';
+  } catch {
+    $('code-problem').textContent = 'That didn’t copy. Select the code, or download it.';
+  }
+});
+
+$('save-code').addEventListener('click', () => {
+  download(new Blob([`Clackety recovery code\n\n${$('code').textContent}\n\nAnyone with this code and your Google account can open your journal. Keep it somewhere safe.\n`],
+    { type: 'text/plain' }), 'clackety-recovery-code.txt');
+});
+
+onSubmit('lock-code', 'code-problem', async () => {
+  try {
+    await account.lockJournal($('new-password').value, $('code').textContent);
+  } catch {
+    return 'That didn’t go through. Check your connection and try again.';
+  }
+  $('lock-dialog').close();
+  toast('Your journal is locked.');
+  return null;
+});
+
+let fitted = '';
+$('unlock').addEventListener('click', () => openForm('open-dialog', 'open-secret'));
+$('open-dialog').addEventListener('close', () => { clearForms('open-dialog'); fitted = ''; });
+
+onSubmit('open-secret', 'open-problem', async () => {
+  const by = await account.openJournal($('secret').value);
+  if (!by) return 'That didn’t fit. Check it and try again.';
+  if (by === 'recovery') {
+    fitted = $('secret').value;
+    openForm('open-dialog', 'open-new');
+  } else {
+    $('open-dialog').close();
+  }
+  return null;
+});
+
+onSubmit('open-new', 'fresh-problem', async () => {
+  try {
+    await account.choosePassword(fitted, $('fresh-password').value);
+  } catch {
+    return 'That couldn’t be saved. Check your connection and try again.';
+  }
+  $('open-dialog').close();
+  toast('Your new password is saved.');
+  return null;
+});
+
+$('lock-off').addEventListener('click', () => $('off-dialog').showModal());
+$('off-yes').addEventListener('click', async () => {
+  $('off-yes').disabled = true;
+  try {
+    await account.unlockJournal();
+    toast('The lock is off.');
+  } catch {
+    toast('The lock couldn’t be turned off, so your journal is still locked. Check your connection and try again.');
+  }
+  $('off-yes').disabled = false;
+  $('off-dialog').close();
 });
 
 /* Keeping up with the day, other tabs and the phone keyboard */
