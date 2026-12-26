@@ -117,7 +117,13 @@ dialog button { margin: 0 8px 8px 0; }
 #picture text { font-family: var(--hand); }
 #picture .sheet { transition: transform .2s; }
 #picture:hover .sheet { transform: translateY(-12px); }
-#view-desk footer, #view-pages footer { margin-top: 48px; padding-top: 22px; border-top: 1px solid rgb(89 10 28 / .3); }
+#view-desk { position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: calc(100vh - 65px); min-height: calc(100dvh - 65px); padding-bottom: 8px; }
+#desk-art { position: absolute; z-index: -1; top: 0; left: calc(50% - 50vw); width: 100vw; height: 100%; }
+#view-desk #account { margin-top: 24px; background: var(--paper); }
+#view-desk footer { align-self: flex-end; margin-top: auto; padding-top: 8px; }
+#view-desk footer a { text-decoration: none; }
+#view-desk footer a:hover { text-decoration: underline; }
+#view-pages footer { margin-top: 48px; padding-top: 22px; border-top: 1px solid rgb(89 10 28 / .3); }
 #view-pages footer p { max-width: 66ch; margin: 0 0 16px; }
 
 /* A short pile still leaves the account and the small links at the foot of the screen. */
@@ -148,6 +154,7 @@ dialog button { margin: 0 8px 8px 0; }
 #toast.up { visibility: visible; opacity: 1; }
 #toast span { padding-block: 8px; } #toast button { flex: none; }
 
+@media (min-width: 721px) and (max-width: 1100px) { #prompt { max-width: 25ch; } }
 @media (max-width: 860px) {
   #spread { grid-template-columns: minmax(0, 720px); }
 }
@@ -156,6 +163,8 @@ dialog button { margin: 0 8px 8px 0; }
   .writing header nav { width: 100%; justify-content: space-between; }
   header nav a, #sound { padding: 0 6px; }
   #welcome { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: 12px; min-height: 0; }
+  #view-desk #account { margin-top: 0; }
+  #welcome { padding-bottom: 116px; }
   #months ol { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: 12px; }
 }
 @media (max-width: 720px) { #keys div:nth-child(n) { translate: 0; } #keys div:nth-child(3) { translate: 4px; } header nav a, header button { white-space: nowrap; } }

@@ -1,7 +1,7 @@
 import { createStore, memoryStorage } from './store.js';
 import { isDay, longDate, monthName, shortDate, dayOf } from './dates.js';
 import { inkedText } from './ink.js';
-import { drawTypewriter } from './sketch.js';
+import { drawDesk, drawTypewriter } from './sketch.js';
 import { available, createAccount, SESSION } from './account.js';
 import * as sound from './sound.js';
 import * as typewriter from './typewriter.js';
@@ -122,6 +122,33 @@ function showWelcome() {
   $('picture').setAttribute('aria-label', label);
   $('picture').href = `#${target}`;
 }
+
+// Stands the typewriter on a desk that reaches the edges of the window.
+function setDesk() {
+  const main = $('view-desk');
+  if (main.hidden) return;
+  const width = document.documentElement.clientWidth;
+  const top = main.getBoundingClientRect().top;
+  const machine = $('picture').getBoundingClientRect();
+  const left = $('welcome').getBoundingClientRect().left;
+  const edge = machine.top - top + machine.height * 0.88;
+  const foot = machine.bottom - top;
+  const narrow = matchMedia('(max-width: 720px)').matches;
+  const scale = narrow ? Math.min(0.72, width / 520) : Math.min(1, width / 1280);
+  const placed = narrow ? [
+    { thing: 'letters', x: width - left - 205 * scale, y: foot + 74 },
+    { thing: 'mug', x: left + 8, y: foot + 96 },
+  ] : [
+    { thing: 'letters', x: left + 24, y: edge + 92 * scale },
+    { thing: 'pencil', x: left + 245 * scale + 24, y: edge + 100 * scale },
+    { thing: 'mug', x: machine.left + machine.width * 0.05 - 118 * scale, y: edge + 78 * scale },
+    { thing: 'vase', x: Math.min(width - 76 * scale, machine.right + 6), y: edge + 58 * scale },
+  ];
+  drawDesk($('desk-art'), { width, height: main.offsetHeight, edge, placed: placed.map((item) => ({ scale, ...item })) });
+}
+const deskSize = new ResizeObserver(setDesk);
+for (const id of ['view-desk', 'welcome', 'picture']) deskSize.observe($(id));
+document.fonts?.ready.then(setDesk);
 
 function showPages() {
   const pages = store.pages();

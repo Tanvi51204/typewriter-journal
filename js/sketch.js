@@ -246,3 +246,55 @@ export function drawTypewriter(svg, message) {
   p.shape(box(70, 441, 44, 9, 3), INK, { dx: 0, dy: 0 });
   p.shape(box(486, 441, 44, 9, 3), INK, { dx: 0, dy: 0 });
 }
+
+function daisy(p, x, y, r, petals) {
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4 + 0.2;
+    p.shape(ellipse(x + Math.cos(a) * r * 0.68, y + Math.sin(a) * r * 0.68, r * 0.34), petals, { dx: 1, dy: 1, width: 1.8, amount: 0.6, passes: 1 });
+  }
+  p.shape(ellipse(x, y, r * 0.36), SHADE, { dx: 0, dy: 0 });
+}
+
+// Each thing on the desk is drawn from its own bottom left corner.
+const things = {
+  mug(p) {
+    p.stroke(ellipse(76, -48, 24, 26), { closed: true, width: 7 });
+    p.shape(soft([[0, -92], [72, -92], [66, 0, 14], [6, 0, 14]], 3), PAPER, { width: 2.4 });
+    p.shape(ellipse(36, -92, 36, 9), INK, { dx: 0, dy: 0 });
+    p.hatch([[50, -76], [66, -76], [60, -8], [46, -8]], { gap: 9 });
+    [14, 36, 58].forEach((x, i) => p.stroke(Array.from({ length: 9 }, (_, k) => [x + Math.sin(k * 0.9 + i) * 5, -110 - k * 6]), { passes: 1 }));
+  },
+  letters(p) {
+    [[14, -18], [23, -31], [16, -45]].forEach(([x, y], i) => p.shape(
+      [[x, y], [x + 168, y - 3], [x + 184, y + 15], [x - 14, y + 18]], i === 1 ? BUTTER : PAPER, { width: 2.2, dx: 0, dy: 0 }));
+    p.stroke([[16, -45], [106, -32], [184, -48]], { width: 1.8, passes: 1 });
+  },
+  pencil(p) {
+    p.shape([[26, -14], [176, -40], [179, -26], [29, 0]], BUTTER, { width: 2.2, dx: 0, dy: 0 });
+    p.shape([[26, -14], [29, 0], [0, -3]], PAPER, { dx: 0, dy: 0 });
+    p.shape([[176, -40], [194, -42], [197, -28], [179, -26]], INK, { dx: 0, dy: 0 });
+  },
+  vase(p) {
+    p.stroke([[38, -66], [44, -116], [40, -158]], { width: 3.5 });
+    p.stroke([[32, -66], [18, -106], [4, -132]], { width: 3.5 });
+    p.shape(soft([[8, -74], [60, -74], [68, 0, 18], [0, 0, 18]], 6), '#86bbe8', { width: 2.4 });
+    p.hatch([[44, -62], [58, -62], [62, -8], [46, -8]], { gap: 9 });
+    daisy(p, 40, -166, 32, PAPER);
+    daisy(p, 0, -140, 24, BUTTER);
+  },
+};
+
+// The desk behind the landing page. `edge` is where the desk starts, `placed`
+// says where each thing stands.
+export function drawDesk(svg, { width, height, edge, placed }) {
+  begin(svg, width, height);
+  const p = pen(svg, 31);
+  p.shape([[-30, edge + 4], [width + 30, edge - 4], [width + 30, height + 30], [-30, height + 30]], SHADE, { dx: 0, dy: 0, width: 3 });
+  for (let y = edge + 46, i = 0; y < height; y += 50, i++) {
+    p.stroke(Array.from({ length: Math.ceil(width / 45) + 2 }, (_, k) => [k * 45 - 10, y + Math.sin(k * 0.5 + i * 2) * 5]), { width: 1.2, passes: 1 });
+  }
+  placed.forEach(({ thing, x, y, scale }, i) => {
+    const group = p.add('g', { class: thing, transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${scale.toFixed(3)})` });
+    things[thing](pen(group, 40 + i));
+  });
+}
