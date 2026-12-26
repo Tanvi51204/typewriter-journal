@@ -3,7 +3,7 @@
 import { SUPABASE_KEY, SUPABASE_URL } from './config.js';
 import { forget, sync } from './sync.js';
 
-const SESSION = 'clackety:session';
+export const SESSION = 'clackety:session';
 const LIBRARY = 'vendor/supabase-2.121.0.js';
 const BATCH = 50;
 const RETRY = 60 * 1000;

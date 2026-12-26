@@ -1,12 +1,12 @@
 # Clackety
 
-A daily journal you write on a typewriter. One day, one page: when you're done, pull the page out and it joins the others on your landing page.
+A daily journal you write on a typewriter. One day, one page: when you're done, pull the page out and it joins the others on My pages.
 
 - Finished pages are locked. You can reread them, add dated margin notes or throw them away, but not rewrite them.
 - A page left in the typewriter overnight is filed under its own day the next time you visit.
 - Without signing in, pages stay in your browser's storage. Signing in with Google also saves finished pages to an account, so they open on any device.
 
-**Not signed in? Back up your pages.** Clearing browser data erases them, and Safari can delete a site's data if you don't visit for a week. The landing page has links to download your pages and restore them.
+**Not signed in? Back up your pages.** Clearing browser data erases them, and Safari can delete a site's data if you don't visit for a week. My pages has links to download your pages and restore them.
 
 ## Run it
 
@@ -40,6 +40,6 @@ npm test
 | `js/sound.js` | Typewriter sounds, generated in the browser |
 | `js/sketch.js` | The hand-drawn typewriter |
 | `js/ink.js` | Uneven ink |
-| `js/main.js` | The landing page, the reading page and everything in between |
+| `js/main.js` | The landing page, My pages, the reading page and everything in between |
 
 Fonts are Courier Prime, Patrick Hand, Poppins and Shrikhand, all under the SIL Open Font License (see `fonts/`).

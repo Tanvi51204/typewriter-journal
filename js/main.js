@@ -2,7 +2,7 @@ import { createStore, memoryStorage } from './store.js';
 import { isDay, longDate, monthName, shortDate, dayOf } from './dates.js';
 import { inkedText } from './ink.js';
 import { drawTypewriter } from './sketch.js';
-import { available, createAccount } from './account.js';
+import { available, createAccount, SESSION } from './account.js';
 import * as sound from './sound.js';
 import * as typewriter from './typewriter.js';
 
@@ -37,7 +37,7 @@ function saving(change) {
   try {
     return { value: change() };
   } catch {
-    trouble('That couldn’t be saved: this browser’s storage is full. Download your pages from the landing page, and copy anything new somewhere safe.');
+    trouble('That couldn’t be saved: this browser’s storage is full. Download your pages from My pages, and copy anything new somewhere safe.');
     return null;
   }
 }
@@ -45,13 +45,14 @@ function saving(change) {
 /* Views */
 
 let landed = null;
+let lastView = null;
 let pulling = false;
 
 function route() {
   const hash = location.hash.slice(1);
   const day = hash.startsWith('page-') ? hash.slice(5) : null;
   if (isDay(day) && store.page(day)) return { view: 'read', day };
-  if (hash === 'write') return { view: 'write' };
+  if (hash === 'write' || hash === 'pages') return { view: hash };
   return { view: 'desk' };
 }
 
@@ -61,14 +62,21 @@ function finishedToday() {
 
 function show() {
   const { view, day } = route();
-  for (const id of ['write', 'desk', 'read']) $(`view-${id}`).hidden = id !== view;
+  for (const id of ['write', 'desk', 'pages', 'read']) $(`view-${id}`).hidden = id !== view;
   document.body.classList.toggle('writing', view === 'write');
-  $('to-home').hidden = view === 'desk';
+  // On My pages the same link leads back to the typewriter.
+  $('to-pages').textContent = view === 'pages' ? 'Home' : 'My pages';
+  $('to-pages').href = view === 'pages' ? '#home' : '#pages';
   if (view === 'write') showWriting();
-  if (view === 'desk') showDesk();
+  if (view === 'desk') showWelcome();
+  if (view === 'pages') showPages();
   if (view === 'read') showPage(day);
   $('pull').hidden = view !== 'write' || finishedToday();
-  document.title = view === 'read' ? `${shortDate(day)} · Clackety` : 'Clackety';
+  placeAccount();
+  // Coming back from reading a page, stay where you were in the pile.
+  if (view !== lastView && lastView !== 'read' && view !== 'write') scrollTo(0, 0);
+  lastView = view;
+  document.title = { read: `${day && shortDate(day)} · Clackety`, pages: 'My pages · Clackety' }[view] ?? 'Clackety';
 }
 
 function showWriting() {
@@ -115,9 +123,9 @@ function showWelcome() {
   $('picture').href = `#${target}`;
 }
 
-function showDesk() {
+function showPages() {
   const pages = store.pages();
-  showWelcome();
+  $('empty').hidden = pages.length > 0;
   $('months').replaceChildren(...Array.from(groupByMonth(pages), ([month, list]) => element('section', {},
     element('h2', { textContent: monthName(`${month}-01`) }),
     element('ol', {}, ...list.map((p) => element('li', {}, card(p)))))));
@@ -237,7 +245,7 @@ $('add-note').addEventListener('submit', (e) => {
 $('throw').addEventListener('click', () => {
   const page = store.throwAway(reading);
   if (!page) return;
-  go('home');
+  go('pages');
   toast('Page thrown away.', 'Take it back out', () => {
     if (store.page(page.day)) {
       toast('There’s already a new page for that day.');
@@ -285,13 +293,29 @@ $('sound').addEventListener('click', () => {
 
 /* Account */
 
+let accountKnown = false;
+let signedIn = false;
+
+// Signed out, the invitation shows on the main page and above the pages.
+// Signed in, the account sits below the pages and leaves the main page clear.
+function placeAccount() {
+  const onPages = route().view === 'pages';
+  const box = $('account');
+  if (signedIn) {
+    if (box.previousElementSibling !== $('months')) $('months').after(box);
+  } else if (onPages) {
+    if (box.nextElementSibling !== $('empty')) $('empty').before(box);
+  } else if (box.previousElementSibling !== $('welcome')) {
+    $('welcome').after(box);
+  }
+  box.hidden = !accountKnown;
+}
+
 function showAccount({ status, email }) {
   const inside = ['saving', 'saved', 'behind'].includes(status) && email;
-  // The invitation to sign in sits above the pages; once inside, the pages come first.
-  const [box, months] = [$('account'), $('months')];
-  if (inside && box.previousElementSibling !== months) months.after(box);
-  if (!inside && box.nextElementSibling !== months) months.before(box);
-  box.hidden = false;
+  accountKnown = true;
+  signedIn = Boolean(inside);
+  placeAccount();
   $('sign-in').hidden = Boolean(inside);
   $('sign-out').hidden = !inside;
   $('delete').hidden = !inside;
@@ -316,7 +340,8 @@ if (available && keeping) {
     onStatus: showAccount,
     onPages: () => { if (!pulling && route().view !== 'write') show(); },
   });
-  showAccount({ status: 'signed-out', email: '' });
+  // With a saved sign-in, wait to hear about it rather than flash the invitation.
+  if (!localStorage.getItem(SESSION)) showAccount({ status: 'signed-out', email: '' });
 }
 
 $('sign-in').addEventListener('click', async () => {
