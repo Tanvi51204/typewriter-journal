@@ -86,7 +86,7 @@ body.writing { height: var(--view, 100dvh); min-height: 0; overflow: clip; displ
 #account { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 32px; padding: 14px 20px; border: 2px solid currentColor; border-radius: 14px 5px 12px 6px / 6px 13px 5px 14px; }
 #account p { flex: 1 1 260px; margin: 0; overflow-wrap: anywhere; }
 #view-desk footer { font-size: 15px; }
-#view-pages > #account:first-of-type { margin-top: 0; }
+#view-pages > #account { margin-top: 0; }
 #small { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; font-size: 15px; }
 #small a, #view-desk footer a { display: inline-flex; align-items: center; min-height: 44px; }
 #small .quiet { margin: 0; }
@@ -119,6 +119,13 @@ dialog button { margin: 0 8px 8px 0; }
 #picture:hover .sheet { transform: translateY(-12px); }
 #view-desk footer, #view-pages footer { margin-top: 48px; padding-top: 22px; border-top: 1px solid rgb(89 10 28 / .3); }
 #view-pages footer p { max-width: 66ch; margin: 0 0 16px; }
+
+/* A short pile still leaves the account and the small links at the foot of the screen. */
+#view-pages { display: flex; flex-direction: column; min-height: calc(100vh - 65px); min-height: calc(100dvh - 65px); padding-bottom: 24px; }
+#view-pages > #months + #account { margin-top: auto; }
+#view-pages #months + footer { margin-top: auto; }
+#view-pages #account + footer { margin-top: 28px; }
+#months { margin-bottom: 40px; }
 
 /* Reading */
 #view-read { max-width: 1156px; }
