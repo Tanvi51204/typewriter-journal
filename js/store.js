@@ -5,6 +5,7 @@ import { dayOf, isDay } from './dates.js';
 
 const DRAFT = 'typewriter-journal:draft';
 const PAGE = 'typewriter-journal:page:';
+const REMOVED = 'typewriter-journal:removed';
 const IDLE_BEFORE_FILING = 60 * 60 * 1000;
 
 const blank = (text) => text.trim() === '';
@@ -26,11 +27,39 @@ function readPage(value) {
   };
 }
 
-export function createStore(storage, now = Date.now) {
+// onChange is called when the writer changes a finished page, not when a page
+// arrives from their account.
+export function createStore(storage, now = Date.now, onChange = () => {}) {
   const read = (key) => {
     try { return JSON.parse(storage.getItem(key)); } catch { return null; }
   };
   const write = (key, value) => storage.setItem(key, JSON.stringify(value));
+
+  const removedDays = () => {
+    const days = read(REMOVED);
+    return Array.isArray(days) ? days.filter(isDay) : [];
+  };
+  const forgetRemoved = (day) => write(REMOVED, removedDays().filter((d) => d !== day));
+
+  const receive = (p) => write(PAGE + p.day, p);
+  const drop = (day) => storage.removeItem(PAGE + day);
+
+  function keep(p) {
+    receive(p);
+    if (removedDays().includes(p.day)) forgetRemoved(p.day);
+    onChange();
+  }
+
+  function remove(day) {
+    write(REMOVED, [...new Set([...removedDays(), day])]);
+    drop(day);
+    onChange();
+  }
+
+  function clearPages() {
+    pages().forEach((p) => drop(p.day));
+    storage.removeItem(REMOVED);
+  }
 
   const today = () => dayOf(now());
   const page = (day) => readPage(read(PAGE + day));
@@ -64,7 +93,7 @@ export function createStore(storage, now = Date.now) {
     const existing = page(d.day);
     // Only possible when two tabs wrote the same day: keep both texts.
     const text = existing && existing.text !== d.text ? `${existing.text}\n\n${d.text}` : d.text;
-    write(PAGE + d.day, { day: d.day, text, finishedAt: now(), notes: existing?.notes ?? [] });
+    keep({ day: d.day, text, finishedAt: now(), notes: existing?.notes ?? [] });
     storage.removeItem(DRAFT);
     return d.day;
   }
@@ -73,7 +102,7 @@ export function createStore(storage, now = Date.now) {
     const p = page(day);
     if (!p || !blank(draft().text)) return false;
     saveDraft(day, p.text);
-    storage.removeItem(PAGE + day);
+    remove(day);
     return true;
   }
 
@@ -89,16 +118,16 @@ export function createStore(storage, now = Date.now) {
   function addNote(day, text) {
     const p = page(day);
     if (!p || blank(text)) return;
-    write(PAGE + day, { ...p, notes: [...p.notes, { text: text.trim(), at: now() }] });
+    keep({ ...p, notes: [...p.notes, { text: text.trim(), at: now() }] });
   }
 
   function throwAway(day) {
     const p = page(day);
-    storage.removeItem(PAGE + day);
+    if (p) remove(day);
     return p;
   }
 
-  const putBack = (p) => write(PAGE + p.day, p);
+  const putBack = (p) => keep(p);
 
   function backup() {
     const d = draft();
@@ -147,6 +176,7 @@ export function createStore(storage, now = Date.now) {
   return {
     today, page, pages, draft, saveDraft, finish, unfinish, fileForgotten,
     addNote, throwAway, putBack, backup, restore,
+    receive, drop, clearPages, removedDays, forgetRemoved,
   };
 }
 

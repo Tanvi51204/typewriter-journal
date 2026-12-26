@@ -2,6 +2,7 @@ import { createStore, memoryStorage } from './store.js';
 import { isDay, longDate, monthName, shortDate, dayOf } from './dates.js';
 import { inkedText } from './ink.js';
 import { drawTypewriter } from './sketch.js';
+import { available, createAccount } from './account.js';
 import * as sound from './sound.js';
 import * as typewriter from './typewriter.js';
 
@@ -27,7 +28,9 @@ function trouble(message) {
   $('trouble').hidden = !message;
 }
 
-const store = createStore(browserStorage());
+const storage = browserStorage();
+let account = null;
+const store = createStore(storage, Date.now, () => account?.changed());
 
 // Runs a change that writes to storage, and says so if there was no room.
 function saving(change) {
@@ -280,6 +283,73 @@ $('sound').addEventListener('click', () => {
   sound.strike();
 });
 
+/* Account */
+
+function showAccount({ status, email }) {
+  const inside = ['saving', 'saved', 'behind'].includes(status) && email;
+  $('account').hidden = false;
+  $('sign-in').hidden = Boolean(inside);
+  $('sign-out').hidden = !inside;
+  $('delete').hidden = !inside;
+  $('account-text').textContent = {
+    'signed-out': 'Sign in to keep your pages safe and open them on any device.',
+    saving: `Saving to ${email}…`,
+    saved: `Your pages are saved to ${email}.`,
+    behind: inside
+      ? `Some pages aren’t in your account yet. They’re safe on this device, and Clackety will keep trying.`
+      : 'Clackety couldn’t reach your account. Your pages here are safe.',
+    failed: 'Signing in didn’t work. Please try again.',
+    'other-account': 'This browser still holds pages from a different account. Sign in to that one first, then sign out.',
+  }[status];
+  $('where').textContent = inside
+    ? 'Your finished pages are saved to your account. A page you’re still writing stays on this device until you pull it out.'
+    : 'For now, your pages live only in this browser, and Safari can clear them after a week away. Sign in or download a backup to keep them safe.';
+}
+
+if (available && keeping) {
+  account = createAccount({
+    store,
+    storage,
+    onStatus: showAccount,
+    onPages: () => { if (!pulling && route().view !== 'write') show(); },
+  });
+  showAccount({ status: 'signed-out', email: '' });
+}
+
+$('sign-in').addEventListener('click', async () => {
+  $('sign-in').disabled = true;
+  try { await account.signIn(); } catch { showAccount({ status: 'failed', email: '' }); }
+  $('sign-in').disabled = false;
+});
+
+$('sign-out').addEventListener('click', async () => {
+  $('sign-out').disabled = true;
+  const done = await account.signOut().catch(() => false);
+  $('sign-out').disabled = false;
+  if (!done) {
+    toast('Some pages aren’t saved to your account yet, so you’re still signed in. Try again when you’re online.');
+    return;
+  }
+  show();
+  toast(store.draft().text.trim()
+    ? 'Signed out. The page you’re still writing is on this device.'
+    : 'Signed out. Your pages are in your account.');
+});
+
+$('delete').addEventListener('click', () => $('delete-dialog').showModal());
+$('delete-no').addEventListener('click', () => $('delete-dialog').close());
+$('delete-yes').addEventListener('click', async () => {
+  $('delete-yes').disabled = true;
+  try {
+    await account.deleteAccount();
+    toast('Your account has been deleted.');
+  } catch {
+    toast('Your account couldn’t be deleted. Check your connection and try again.');
+  }
+  $('delete-yes').disabled = false;
+  $('delete-dialog').close();
+});
+
 /* Keeping up with the day, other tabs and the phone keyboard */
 
 let shownDay = store.today();
@@ -302,7 +372,12 @@ document.addEventListener('click', (e) => {
   go('write');
   show();
 });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) catchUp(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  catchUp();
+  account?.refresh();
+});
+addEventListener('online', () => account?.refresh());
 addEventListener('pageshow', (e) => { if (e.persisted) { catchUp(); show(); } });
 setInterval(catchUp, 60000);
 addEventListener('storage', (e) => {
@@ -319,4 +394,5 @@ if (viewport) {
 labelSound();
 show();
 catchUp();
+account?.start();
 navigator.storage?.persist?.().catch(() => {});

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src https://ghvdhguiihshfmfxkpxf.supabase.co; base-uri 'none'; form-action 'none'">
 <title>Clackety</title>
 <meta name="description" content="A daily journal you write on a typewriter. One day, one page.">
 <meta name="theme-color" content="#a8d4f9">
@@ -50,12 +50,18 @@
     </div>
     <a id="picture" href="#write"><svg aria-hidden="true"></svg></a>
   </section>
+  <section id="account" aria-label="Your account" hidden>
+    <p id="account-text" role="status"></p>
+    <button id="sign-in" class="main" type="button">Sign in with Google</button>
+    <button id="sign-out" type="button">Sign out</button>
+  </section>
   <div id="months"></div>
   <footer>
-    <p>For now, your pages live only in this browser, and Safari can clear them after a week away. Download a backup to keep them safe.</p>
+    <p id="where">For now, your pages live only in this browser, and Safari can clear them after a week away. Download a backup to keep them safe.</p>
     <button id="backup" type="button">Download a backup</button>
     <label class="button" for="restore">Restore from a backup</label>
     <input id="restore" class="sr" type="file" accept=".json,application/json">
+    <p id="small"><a href="privacy.html">Privacy</a> <button id="delete" class="quiet" type="button" hidden>Delete my account</button></p>
   </footer>
 </main>
 
@@ -77,6 +83,13 @@
     </aside>
   </div>
 </main>
+
+<dialog id="delete-dialog" aria-labelledby="delete-title">
+  <h2 id="delete-title">Delete your account?</h2>
+  <p>This erases your account and every page saved in it, and can’t be undone. Pages on this device stay here, but nowhere else.</p>
+  <button id="delete-yes" class="main" type="button">Delete my account</button>
+  <button id="delete-no" type="button">Keep it</button>
+</dialog>
 
 <div id="toast" role="status"><span id="toast-text"></span><button id="toast-undo" type="button" hidden></button></div>
 <noscript><p>This journal needs JavaScript to run.</p></noscript>

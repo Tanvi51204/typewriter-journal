@@ -83,6 +83,16 @@ body.writing { height: var(--view, 100dvh); min-height: 0; overflow: clip; displ
 #done h2 { font-size: clamp(30px, 5vw, 44px); } #done p { margin: 0 0 8px; max-width: 36ch; }
 
 /* Landing page */
+#account { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 32px; padding: 14px 20px; border: 2px solid currentColor; border-radius: 14px 5px 12px 6px / 6px 13px 5px 14px; }
+#account p { flex: 1 1 260px; margin: 0; overflow-wrap: anywhere; }
+#small { display: flex; align-items: center; gap: 24px; }
+#small .quiet { margin: 0; }
+dialog { max-width: 440px; padding: 28px; border: 2px solid var(--burgundy); border-radius: 14px 5px 12px 6px / 6px 13px 5px 14px; background: var(--paper); color: var(--burgundy); }
+dialog::backdrop { background: rgb(56 4 15 / .45); }
+dialog button { margin: 0 8px 8px 0; }
+#policy { max-width: 720px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 48px) 80px; }
+#policy h1 { font-size: clamp(36px, 5vw, 52px); }
+#policy h2 { margin-top: 32px; font-size: 24px; }
 #view-desk, #view-read { width: min(1240px, 100%); margin: 0 auto; padding: clamp(16px, 3vw, 36px) clamp(16px, 4vw, 48px) 110px; }
 #months section { margin-top: 40px; content-visibility: auto; contain-intrinsic-size: auto 420px; }
 #months h2 { font-size: 25px; }
