@@ -35,4 +35,4 @@ npm test
 | `js/ink.js` | Uneven ink |
 | `js/main.js` | The landing page, the reading page and everything in between |
 
-Fonts are Courier Prime, Jost and Spicy Rice, all under the SIL Open Font License (see `fonts/`).
+Fonts are Courier Prime, Jost and Shrikhand, all under the SIL Open Font License (see `fonts/`).

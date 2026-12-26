@@ -4,7 +4,7 @@
 
 import { columnsIn, graphemes, layout, lineAt, widthOf } from './layout.js';
 import { inked } from './ink.js';
-import { longDate } from './dates.js';
+import { longDate, shortDate } from './dates.js';
 import * as sound from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -73,6 +73,7 @@ function fit() {
   const paper = Math.ceil(cols * letter) + margin * 2;
   document.body.style.setProperty('--margin', `${margin}px`);
   document.body.style.setProperty('--paper-w', `${paper}px`);
+  if (day) $('sheet-date').textContent = longDate(day).length > cols ? shortDate(day) : longDate(day);
   drawn = [];
   linesBox.replaceChildren();
   draw();
@@ -259,7 +260,6 @@ export function load(draft, { finished }) {
   carriage.style.visibility = '';
   $('slot').hidden = finished;
   $('done').hidden = !finished;
-  $('sheet-date').textContent = longDate(day);
   raised = 0;
   typing.setSelectionRange(draft.text.length, draft.text.length);
   fit();
