@@ -57,11 +57,14 @@
   </section>
   <div id="months"></div>
   <footer>
-    <p id="where">For now, your pages live only in this browser, and Safari can clear them after a week away. Download a backup to keep them safe.</p>
-    <button id="backup" type="button">Download a backup</button>
-    <label class="button" for="restore">Restore from a backup</label>
-    <input id="restore" class="sr" type="file" accept=".json,application/json">
-    <p id="small"><a href="privacy.html">Privacy</a> <button id="delete" class="quiet" type="button" hidden>Delete my account</button></p>
+    <p id="where">Your pages live only in this browser, and Safari can clear them after a week away. Sign in or download them to keep them safe.</p>
+    <div id="small">
+      <button id="backup" class="quiet" type="button">Download my pages</button>
+      <label id="restore-label" class="button quiet" for="restore">Restore from a download</label>
+      <input id="restore" class="sr" type="file" accept=".json,application/json">
+      <a href="privacy.html">Privacy</a>
+      <button id="delete" class="quiet" type="button" hidden>Delete my account</button>
+    </div>
   </footer>
 </main>
 

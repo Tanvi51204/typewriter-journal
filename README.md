@@ -6,7 +6,7 @@ A daily journal you write on a typewriter. One day, one page: when you're done, 
 - A page left in the typewriter overnight is filed under its own day the next time you visit.
 - Without signing in, pages stay in your browser's storage. Signing in with Google also saves finished pages to an account, so they open on any device.
 
-**Not signed in? Back up your pages.** Clearing browser data erases them, and Safari can delete a site's data if you don't visit for a week. The landing page has buttons to download a backup and restore it.
+**Not signed in? Back up your pages.** Clearing browser data erases them, and Safari can delete a site's data if you don't visit for a week. The landing page has links to download your pages and restore them.
 
 ## Run it
 

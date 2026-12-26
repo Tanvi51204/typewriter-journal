@@ -37,7 +37,7 @@ function saving(change) {
   try {
     return { value: change() };
   } catch {
-    trouble('That couldn’t be saved: this browser’s storage is full. Download a backup from the landing page, and copy anything new somewhere safe.');
+    trouble('That couldn’t be saved: this browser’s storage is full. Download your pages from the landing page, and copy anything new somewhere safe.');
     return null;
   }
 }
@@ -301,9 +301,8 @@ function showAccount({ status, email }) {
     failed: 'Signing in didn’t work. Please try again.',
     'other-account': 'This browser still holds pages from a different account. Sign in to that one first, then sign out.',
   }[status];
-  $('where').textContent = inside
-    ? 'Your finished pages are saved to your account. A page you’re still writing stays on this device until you pull it out.'
-    : 'For now, your pages live only in this browser, and Safari can clear them after a week away. Sign in or download a backup to keep them safe.';
+  $('where').hidden = Boolean(inside);
+  for (const id of ['restore', 'restore-label']) $(id).hidden = Boolean(inside);
 }
 
 if (available && keeping) {
