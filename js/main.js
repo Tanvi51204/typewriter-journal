@@ -101,15 +101,17 @@ function card(page) {
 // shows whether today's page is blank, begun or done.
 function showWelcome(used) {
   const draft = store.draft();
-  let state = ['+', 'Click the typewriter to write today’s page.', 'Write today’s page', 'write'];
+  let state = ['+', 'Click the typewriter to look back on today.', 'Write today’s page', 'write'];
   if (draft.text.trim() !== '') {
     state = ['keep writing…', `${longDate(draft.day)} is still in the typewriter. Click it to carry on.`, 'Keep writing', 'write'];
   } else if (finishedToday()) {
-    state = ['done for today', 'That’s today on paper. See you tomorrow.', 'Read today’s page', `page-${store.today()}`];
+    state = ['done for today', 'Noted. See you tomorrow.', 'Read today’s page', `page-${store.today()}`];
   }
   const [paper, prompt, label, target] = state;
   drawTypewriter($('picture').querySelector('svg'), paper);
   $('prompt').textContent = prompt;
+  $('today-was').textContent = finishedToday() ? 'today was a lot.' : 'today was…';
+  $('today-was').classList.toggle('open', !finishedToday());
   $('picture').setAttribute('aria-label', label);
   $('picture').href = `#${target}`;
   $('welcome').classList.toggle('used', used);

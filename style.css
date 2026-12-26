@@ -106,14 +106,17 @@ dialog button { margin: 0 8px 8px 0; }
 @keyframes land { from { scale: 2; translate: 0 -60vh; rotate: 0deg; } }
 #welcome { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; gap: clamp(20px, 5vw, 72px); min-height: min(70vh, 640px); }
 #welcome h1 { font-size: clamp(42px, 6vw, 76px); }
+#today-was { white-space: nowrap; }
+#today-was.open::after { content: ""; display: inline-block; width: .07em; height: .8em; margin-left: .12em; vertical-align: -.08em; background: currentColor; animation: caret 1.1s steps(1) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
 #prompt { max-width: 34ch; margin: 20px 0 0; font-size: 18px; }
 #picture { display: block; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
 #picture svg { display: block; width: 100%; height: auto; overflow: visible; }
 #picture text { font-family: var(--hand); }
 #picture .sheet { transition: transform .2s; }
 #picture:hover .sheet { transform: translateY(-12px); }
-#welcome.used { min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); }
-#welcome.used h1 { font-size: clamp(36px, 4.6vw, 56px); }
+#welcome.used { min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(0, min(420px, 42vw)); }
+#welcome.used h1 { font-size: clamp(min(36px, 10.5vw), 4.6vw, 56px); }
 #view-desk footer { margin-top: 48px; padding-top: 22px; border-top: 1px solid rgb(89 10 28 / .3); }
 #view-desk footer p { max-width: 66ch; margin: 0 0 16px; }
 
