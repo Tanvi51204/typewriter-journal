@@ -105,7 +105,7 @@ function showWelcome(used) {
   if (draft.text.trim() !== '') {
     state = ['keep writing…', `${longDate(draft.day)} is still in the typewriter. Click it to carry on.`, 'Keep writing', 'write'];
   } else if (finishedToday()) {
-    state = ['done for today', 'Today’s page is done. A fresh sheet will be here tomorrow.', 'Read today’s page', `page-${store.today()}`];
+    state = ['done for today', 'That’s today on paper. See you tomorrow.', 'Read today’s page', `page-${store.today()}`];
   }
   const [paper, prompt, label, target] = state;
   drawTypewriter($('picture').querySelector('svg'), paper);
