@@ -1,7 +1,8 @@
 // All sounds are made on the spot from filtered noise and short tones.
 
-const KEY = 'typewriter-journal:muted';
+const KEY = 'typewriter-journal:quiet';
 let context;
+let output;
 let noise;
 let muted = false;
 try { muted = localStorage.getItem(KEY) === '1'; } catch { /* sound stays on */ }
@@ -19,6 +20,15 @@ function ready() {
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (!Audio) return false;
     context = new Audio();
+    // Pushes these very short sounds up to a level laptop speakers can manage.
+    output = context.createGain();
+    output.gain.value = 3;
+    const limiter = context.createDynamicsCompressor();
+    limiter.threshold.value = -8;
+    limiter.ratio.value = 12;
+    limiter.attack.value = 0.001;
+    limiter.release.value = 0.08;
+    output.connect(limiter).connect(context.destination);
     noise = context.createBuffer(1, context.sampleRate / 2, context.sampleRate);
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -31,7 +41,7 @@ function envelope(at, volume, length) {
   const gain = context.createGain();
   gain.gain.setValueAtTime(volume, at);
   gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
-  gain.connect(context.destination);
+  gain.connect(output);
   return gain;
 }
 
@@ -56,6 +66,12 @@ function tone(delay, frequency, volume, length) {
   source.stop(at + length);
 }
 
+// Safari only allows sound to start during a key press, click or tap, which
+// the "input" events that play most sounds don't count as.
+for (const type of ['keydown', 'pointerdown', 'pointerup', 'click']) {
+  document.addEventListener(type, ready, { capture: true, passive: true });
+}
+
 const vary = (n) => n * (0.88 + Math.random() * 0.24);
 
 export function strike() {
@@ -78,8 +94,8 @@ export function back() {
 
 export function bell() {
   if (!ready()) return;
-  tone(0, 2093, 0.09, 0.9);
-  tone(0, 5274, 0.03, 0.5);
+  tone(0, 2093, 0.07, 0.9);
+  tone(0, 5274, 0.025, 0.5);
 }
 
 export function carriageReturn() {

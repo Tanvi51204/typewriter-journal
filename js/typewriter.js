@@ -6,6 +6,7 @@ import { columnsIn, graphemes, layout, lineAt, widthOf } from './layout.js';
 import { inked } from './ink.js';
 import { longDate, shortDate } from './dates.js';
 import * as sound from './sound.js';
+import { drawBody, drawKey, drawPlaten } from './sketch.js';
 
 const $ = (id) => document.getElementById(id);
 const stage = $('stage');
@@ -35,8 +36,13 @@ for (const row of ROWS) {
     const key = document.createElement('button');
     key.type = 'button';
     key.tabIndex = -1;
-    key.textContent = label;
-    if (label === ' ') key.className = 'long';
+    const art = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    drawKey(art, 31 + label.charCodeAt(0) * 7, label === ' ');
+    key.append(art, label);
+    if (label === ' ') {
+      key.className = 'long';
+      art.setAttribute('preserveAspectRatio', 'none');
+    }
     key.addEventListener('pointerdown', (e) => e.preventDefault());
     key.addEventListener('click', () => {
       typing.focus({ preventScroll: true });
@@ -74,9 +80,21 @@ function fit() {
   document.body.style.setProperty('--margin', `${margin}px`);
   document.body.style.setProperty('--paper-w', `${paper}px`);
   if (day) $('sheet-date').textContent = longDate(day).length > cols ? shortDate(day) : longDate(day);
+  drawArt(paper, narrow);
   drawn = [];
   linesBox.replaceChildren();
   draw();
+}
+
+let artSize = '';
+
+function drawArt(paper, narrow) {
+  const machine = $('machine');
+  const size = `${paper} ${machine.clientWidth} ${machine.clientHeight}`;
+  if (size === artSize) return;
+  artSize = size;
+  drawPlaten($('platen'), paper + (narrow ? 0 : 48), !narrow);
+  drawBody($('body-art'), machine.clientWidth, machine.clientHeight, 92);
 }
 
 function drawLine(div, text, start, row, from, to) {

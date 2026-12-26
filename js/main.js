@@ -1,6 +1,7 @@
 import { createStore, memoryStorage } from './store.js';
 import { isDay, longDate, monthName, shortDate, dayOf } from './dates.js';
 import { inkedText } from './ink.js';
+import { drawTypewriter } from './sketch.js';
 import * as sound from './sound.js';
 import * as typewriter from './typewriter.js';
 
@@ -64,7 +65,7 @@ function show() {
   if (view === 'desk') showDesk();
   if (view === 'read') showPage(day);
   $('pull').hidden = view !== 'write' || finishedToday();
-  document.title = view === 'read' ? `${shortDate(day)} · Typewriter journal` : 'Typewriter journal';
+  document.title = view === 'read' ? `${shortDate(day)} · Clackety` : 'Clackety';
 }
 
 function showWriting() {
@@ -93,41 +94,30 @@ function card(page) {
   return a;
 }
 
-// The first paper on the landing page: start today's page, carry on with it,
-// or come back tomorrow.
-function todayCard() {
+// The typewriter on the landing page is the one way in to writing. Its paper
+// shows whether today's page is blank, begun or done.
+function showWelcome(used) {
   const draft = store.draft();
-  let el;
+  let state = ['+', 'Click the typewriter to write today’s page.', 'Write today’s page', 'write'];
   if (draft.text.trim() !== '') {
-    el = element('a', { className: 'card paper going', href: '#write' },
-      element('time', { dateTime: draft.day, textContent: shortDate(draft.day) }),
-      element('p', { textContent: draft.text.slice(0, 700), ariaHidden: 'true' }),
-      element('b', { textContent: 'Keep writing' }));
+    state = ['keep writing…', `${longDate(draft.day)} is still in the typewriter. Click it to carry on.`, 'Keep writing', 'write'];
   } else if (finishedToday()) {
-    el = element('div', { className: 'card today rest', textContent: 'Today’s page is done. The next one opens tomorrow.' });
-  } else {
-    el = element('a', { className: 'card today', href: '#write' },
-      element('b', { textContent: '+', ariaHidden: 'true' }), 'Write today’s page');
+    state = ['done for today', 'Today’s page is done. A fresh sheet will be here tomorrow.', 'Read today’s page', `page-${store.today()}`];
   }
-  el.style.setProperty('--tilt', '-1.5deg');
-  return el;
+  const [paper, prompt, label, target] = state;
+  drawTypewriter($('picture').querySelector('svg'), paper);
+  $('prompt').textContent = prompt;
+  $('picture').setAttribute('aria-label', label);
+  $('picture').href = `#${target}`;
+  $('welcome').classList.toggle('used', used);
 }
 
 function showDesk() {
   const pages = store.pages();
-  const fresh = !pages.length && store.draft().text.trim() === '';
-  $('welcome').hidden = !fresh;
-  $('home-title').hidden = fresh;
-  $('months').hidden = fresh;
-
-  const thisMonth = store.today().slice(0, 7);
-  const months = groupByMonth(pages);
-  if (!months.has(thisMonth)) months.set(thisMonth, []);
-  const newestFirst = [...months].sort(([a], [b]) => (a < b ? 1 : -1));
-  $('months').replaceChildren(...newestFirst.map(([month, list]) => element('section', {},
+  showWelcome(pages.length > 0);
+  $('months').replaceChildren(...Array.from(groupByMonth(pages), ([month, list]) => element('section', {},
     element('h2', { textContent: monthName(`${month}-01`) }),
-    element('ol', {}, ...[...(month === thisMonth ? [todayCard()] : []), ...list.map(card)]
-      .map((c) => element('li', {}, c))))));
+    element('ol', {}, ...list.map((p) => element('li', {}, card(p)))))));
   landed = null;
 }
 
@@ -257,7 +247,7 @@ $('throw').addEventListener('click', () => {
 $('backup').addEventListener('click', () => {
   const file = new Blob([JSON.stringify(store.backup(), null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(file);
-  element('a', { href: url, download: `journal-backup-${store.today()}.json` }).click();
+  element('a', { href: url, download: `clackety-backup-${store.today()}.json` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 });
 
@@ -281,7 +271,8 @@ $('restore').addEventListener('change', async () => {
 });
 
 function labelSound() {
-  $('sound').textContent = sound.isMuted() ? 'Sound off' : 'Sound on';
+  $('sound').querySelector('span').textContent = sound.isMuted() ? 'Unmute' : 'Mute';
+  $('sound').classList.toggle('muted', sound.isMuted());
 }
 $('sound').addEventListener('click', () => {
   sound.setMuted(!sound.isMuted());

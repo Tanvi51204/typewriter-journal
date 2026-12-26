@@ -1,6 +1,6 @@
-# Typewriter journal
+# Clackety
 
-A daily journal you type on paper. One day, one page: when you're done, pull the page out and it joins the others on your landing page.
+A daily journal you write on a typewriter. One day, one page: when you're done, pull the page out and it joins the others on your landing page.
 
 - Finished pages are locked. You can reread them, add dated margin notes or throw them away, but not rewrite them.
 - A page left in the typewriter overnight is filed under its own day the next time you visit.
@@ -32,7 +32,8 @@ npm test
 | `js/layout.js` | Breaking text into lines |
 | `js/store.js` | Saving, locking, notes, backups |
 | `js/sound.js` | Typewriter sounds, generated in the browser |
+| `js/sketch.js` | The hand-drawn typewriter |
 | `js/ink.js` | Uneven ink |
 | `js/main.js` | The landing page, the reading page and everything in between |
 
-Fonts are Courier Prime, Jost and Shrikhand, all under the SIL Open Font License (see `fonts/`).
+Fonts are Courier Prime, Patrick Hand, Poppins and Shrikhand, all under the SIL Open Font License (see `fonts/`).

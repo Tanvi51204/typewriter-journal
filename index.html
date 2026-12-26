@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Typewriter journal</title>
-<meta name="description" content="A daily journal you type on paper. One day, one page, kept in your own browser.">
+<title>Clackety</title>
+<meta name="description" content="A daily journal you write on a typewriter. One day, one page.">
 <meta name="theme-color" content="#a8d4f9">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <a class="brand" href="#home">Typewriter journal</a>
+  <a class="brand" href="#home">Clackety</a>
   <nav>
-    <button id="sound" type="button"></button>
+    <button id="sound" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5v5h4l5 4.5V5l-5 4.5z"/><path class="waves" d="M16 9c1.6 1.8 1.6 4.2 0 6M18.7 6.5c3 3.3 3 7.700 0 11"/><path class="cross" d="M16 9.500l5 5M21 9.500l-5 5"/></svg><span></span></button>
     <a id="to-home" href="#home">All pages</a>
     <button id="pull" class="main" type="button">Pull the page out</button>
   </nav>
@@ -26,12 +26,12 @@
   <div id="stage">
     <div id="carriage">
       <div id="slot"><div id="sheet" class="paper" aria-hidden="true"><p id="sheet-date"></p><div id="lines"></div></div></div>
-      <div id="platen" aria-hidden="true"></div>
+      <svg id="platen" aria-hidden="true"></svg>
     </div>
     <textarea id="typing" aria-label="Today’s journal page" spellcheck="false" autocomplete="off"></textarea>
     <div id="machine" aria-hidden="true">
       <div id="guide"><i id="hammer"></i></div>
-      <div id="deck"><i class="spool"></i><b>One a day</b><i class="spool"></i></div>
+      <svg id="body-art"></svg>
       <div id="keys"></div>
     </div>
     <div id="done" hidden>
@@ -43,28 +43,16 @@
 </main>
 
 <main id="view-desk" hidden>
-  <section id="welcome" hidden>
+  <section id="welcome">
     <div>
-      <h1>A journal you type, one page a day</h1>
-      <p>Sit down at the typewriter, write about your day, then pull the page out. Your finished pages collect here.</p>
-      <a class="main" href="#write">+ Write today’s page</a>
+      <h1>Every day deserves a page</h1>
+      <p id="prompt"></p>
     </div>
-    <a id="picture" href="#write" tabindex="-1" aria-hidden="true">
-      <svg viewBox="0 0 564 420">
-        <g class="sheet"><path fill="#fffdf6" d="M132 6h300v220H132z"/><path stroke="#590a1c" stroke-width="9" stroke-linecap="round" d="M282 66v84M240 108h84"/></g>
-        <rect x="70" y="192" width="424" height="40" rx="8" fill="#590a1c"/><path fill="#8c3247" d="M78 196h408v6H78z"/>
-        <path fill="#38040f" d="M46 197h20v30H46zM498 197h20v30h-20z"/>
-        <path fill="#fcea9c" d="M84 218h396q22 0 26 24l28 150q3 22-20 22H50q-23 0-20-22l28-150q4-24 26-24z"/>
-        <path fill="#e3c55f" d="M53 284h458l2 10H51z"/>
-        <g fill="#590a1c"><circle cx="132" cy="252" r="22"/><circle cx="432" cy="252" r="22"/><circle cx="118" cy="318" r="15"/><circle cx="159" cy="318" r="15"/><circle cx="200" cy="318" r="15"/><circle cx="241" cy="318" r="15"/><circle cx="282" cy="318" r="15"/><circle cx="323" cy="318" r="15"/><circle cx="364" cy="318" r="15"/><circle cx="405" cy="318" r="15"/><circle cx="446" cy="318" r="15"/><circle cx="136" cy="356" r="15"/><circle cx="177" cy="356" r="15"/><circle cx="218" cy="356" r="15"/><circle cx="259" cy="356" r="15"/><circle cx="300" cy="356" r="15"/><circle cx="341" cy="356" r="15"/><circle cx="382" cy="356" r="15"/><circle cx="423" cy="356" r="15"/><rect x="172" y="382" width="220" height="20" rx="10"/></g>
-        <g fill="#fcea9c"><circle cx="132" cy="252" r="5"/><circle cx="432" cy="252" r="5"/></g>
-      </svg>
-    </a>
+    <a id="picture" href="#write"><svg aria-hidden="true"></svg></a>
   </section>
-  <h1 id="home-title">Your journal</h1>
   <div id="months"></div>
   <footer>
-    <p>Your pages are kept only in this browser, on this device. Clearing browser data erases them, and Safari may do that itself if you don’t visit for a week. Download a backup now and then.</p>
+    <p>For now, your pages live only in this browser, and Safari can clear them after a week away. Download a backup to keep them safe.</p>
     <button id="backup" type="button">Download a backup</button>
     <label class="button" for="restore">Restore from a backup</label>
     <input id="restore" class="sr" type="file" accept=".json,application/json">
