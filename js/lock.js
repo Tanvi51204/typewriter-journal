@@ -1,7 +1,7 @@
 // "Lock my journal". Pages are encrypted on this device before they're saved
 // to the account. Each journal has its own random key. The account holds that
-// key only in wrapped form: once under the journal password, and once under
-// the recovery code. Neither of those is ever sent anywhere.
+// key only in wrapped form: under the journal password and, if the writer
+// saves one, under a spare key. Neither of those is ever sent anywhere.
 
 const ITERATIONS = 600000;
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // no I, L, O or U
@@ -43,12 +43,13 @@ const cleanPassword = (text) => text.normalize('NFKC');
 const cleanCode = (text) => text.toUpperCase().replace(/[\s-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
 const looksLikeCode = (text) => text.length === CODE_LENGTH && [...text].every((c) => ALPHABET.includes(c));
 
-export function newRecoveryCode() {
+export function newSpareKey() {
   const code = Array.from(bytes(CODE_LENGTH), (b) => ALPHABET[b % 32]).join('');
   return code.match(/.{4}/g).join('-');
 }
 
-const importKey = (raw) => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+// Extractable, so an open device can set a new password without the old one.
+const importKey = (raw) => crypto.subtle.importKey('raw', raw, 'AES-GCM', true, ['encrypt', 'decrypt']);
 
 async function wrap(raw, secret, id, iterations) {
   const salt = toBase64(bytes(16));
@@ -56,48 +57,39 @@ async function wrap(raw, secret, id, iterations) {
 }
 
 // `lock` is what the account stores. `mine` is what this device keeps.
-export async function createLock(password, code, iterations = ITERATIONS) {
+export async function createLock(password, iterations = ITERATIONS) {
   const id = crypto.randomUUID();
   const raw = bytes(32);
-  const [byPassword, byCode] = await Promise.all([
-    wrap(raw, cleanPassword(password), id, iterations),
-    wrap(raw, cleanCode(code), id, iterations),
-  ]);
-  const lock = {
-    id,
-    iterations,
-    password_salt: byPassword.salt,
-    password_key: byPassword.key,
-    recovery_salt: byCode.salt,
-    recovery_key: byCode.key,
-  };
-  return { lock, mine: { id, key: await importKey(raw) } };
+  const mine = { id, key: await importKey(raw) };
+  const lock = { id, iterations, recovery_salt: null, recovery_key: null };
+  return { lock: { ...lock, ...(await withPassword(lock, mine, password)) }, mine };
 }
 
-async function unwrap(lock, secret) {
+const exported = async (mine) => new Uint8Array(await crypto.subtle.exportKey('raw', mine.key));
+
+// These give the parts of the lock to replace.
+export async function withPassword(lock, mine, password) {
+  const { salt, key } = await wrap(await exported(mine), cleanPassword(password), lock.id, lock.iterations);
+  return { password_salt: salt, password_key: key };
+}
+
+export async function withSpareKey(lock, mine, code) {
+  const { salt, key } = await wrap(await exported(mine), cleanCode(code), lock.id, lock.iterations);
+  return { recovery_salt: salt, recovery_key: key };
+}
+
+// Opens a lock with its password or spare key. Null if neither fits.
+export async function openLock(lock, secret) {
   const attempts = [['password', cleanPassword(secret)]];
-  if (looksLikeCode(cleanCode(secret))) attempts.push(['recovery', cleanCode(secret)]);
+  if (lock.recovery_key && looksLikeCode(cleanCode(secret))) attempts.push(['recovery', cleanCode(secret)]);
   for (const [by, text] of attempts) {
     const outer = await stretch(text, lock[`${by}_salt`], lock.iterations);
     try {
-      return { by, raw: await decrypt(outer, lock[`${by}_key`], `clackety key ${lock.id}`) };
+      const raw = await decrypt(outer, lock[`${by}_key`], `clackety key ${lock.id}`);
+      return { by, mine: { id: lock.id, key: await importKey(raw) } };
     } catch { /* not this one */ }
   }
   return null;
-}
-
-// Opens a lock with its password or recovery code. Null if neither fits.
-export async function openLock(lock, secret) {
-  const found = await unwrap(lock, secret);
-  return found && { by: found.by, mine: { id: lock.id, key: await importKey(found.raw) } };
-}
-
-// The parts of the lock to replace when someone chooses a new password.
-export async function changePassword(lock, secret, password) {
-  const found = await unwrap(lock, secret);
-  if (!found) return null;
-  const { salt, key } = await wrap(found.raw, cleanPassword(password), lock.id, lock.iterations);
-  return { password_salt: salt, password_key: key };
 }
 
 // The person and the day are sealed in too, so pages can't be swapped about.
@@ -115,9 +107,8 @@ export async function openPage(mine, user, day, sealed) {
   return { day, text, notes, finishedAt };
 }
 
-// Remembers opened journals on this device. The browser holds each key in a
-// form that can be used but not copied out. If it can't store keys, they last
-// until the tab closes.
+// Remembers opened journals on this device. If the browser can't store keys,
+// they last until the tab closes.
 export function keyRing(name = 'clackety') {
   const spare = new Map();
 

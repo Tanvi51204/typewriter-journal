@@ -26,9 +26,10 @@ Accounts use [Supabase](https://supabase.com). To set up a new project, run `sup
 
 Optional end-to-end encryption for saved pages, using the browser's own Web Crypto.
 
-- Each locked journal has a random AES-256-GCM key. The database holds it only wrapped by two keys, stretched with PBKDF2 from the journal password and the recovery code. Neither secret leaves the browser.
+- Each locked journal has a random AES-256-GCM key. The database holds it only in wrapped form, under keys stretched with PBKDF2 from the journal password and an optional spare key. Neither secret leaves the browser.
 - Page text, margin notes and finishing times are encrypted. The database still shows the owner, the date, when it was saved and the rough length.
 - `lock_journal` and `unlock_journal` in `supabase/schema.sql` replace every page in one transaction, and a trigger refuses unencrypted pages from a locked journal.
+- A device where the journal is open keeps the key in IndexedDB until sign-out. It can set a new password or spare key without the old one.
 - Pages on a signed-in device aren't encrypted there, and neither are downloads.
 
 ## Tests

@@ -49,7 +49,8 @@ using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id)
 
 -- "Lock my journal". A locked page is kept in `sealed`, encrypted on the
 -- writer's device, and its other columns are empty. `locks` holds the journal's
--- key, itself encrypted with a password and a recovery code we never receive.
+-- key, itself encrypted with a password, and maybe a spare key, that we never
+-- receive.
 alter table public.pages add column if not exists sealed text;
 alter table public.pages drop constraint if exists sealed_shape;
 alter table public.pages add constraint sealed_shape check (
@@ -63,15 +64,18 @@ create table if not exists public.locks (
   iterations integer not null check (iterations between 100000 and 10000000),
   password_salt text not null check (length(password_salt) <= 200),
   password_key text not null check (length(password_key) <= 200),
-  recovery_salt text not null check (length(recovery_salt) <= 200),
-  recovery_key text not null check (length(recovery_key) <= 200),
+  recovery_salt text check (length(recovery_salt) <= 200),
+  recovery_key text check (length(recovery_key) <= 200),
   created_at timestamptz not null default now()
 );
+
+alter table public.locks alter column recovery_salt drop not null;
+alter table public.locks alter column recovery_key drop not null;
 
 alter table public.locks enable row level security;
 revoke all on public.locks from anon, authenticated;
 grant select on public.locks to authenticated;
-grant update (password_salt, password_key) on public.locks to authenticated;
+grant update (password_salt, password_key, recovery_salt, recovery_key) on public.locks to authenticated;
 
 drop policy if exists "read own lock" on public.locks;
 create policy "read own lock" on public.locks for select to authenticated

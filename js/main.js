@@ -3,7 +3,6 @@ import { isDay, longDate, monthName, shortDate, dayOf } from './dates.js';
 import { inkedText } from './ink.js';
 import { drawDesk, drawLines, drawPegs, drawTypewriter } from './sketch.js';
 import { available, createAccount, SESSION } from './account.js';
-import { newRecoveryCode } from './lock.js';
 import * as sound from './sound.js';
 import * as typewriter from './typewriter.js';
 
@@ -406,14 +405,15 @@ function placeAccount() {
   hangPages();
 }
 
-function showAccount({ status, email, locked }) {
+function showAccount({ status, email, locked, spare }) {
   const inside = ['saving', 'saved', 'behind', 'locked'].includes(status) && email;
   accountKnown = true;
   signedIn = Boolean(inside);
   needsOpening = signedIn && status === 'locked';
   $('unlock').hidden = !needsOpening;
   $('lock').hidden = !signedIn || locked;
-  $('lock-off').hidden = !signedIn || !locked || needsOpening;
+  $('lock-settings').hidden = !signedIn || !locked || needsOpening;
+  $('make-spare').textContent = spare ? 'Replace my spare key' : 'Save a spare key';
   placeAccount();
   $('sign-in').hidden = Boolean(inside);
   $('sign-out').hidden = !inside;
@@ -450,7 +450,17 @@ $('sign-in').addEventListener('click', async () => {
   $('sign-in').disabled = false;
 });
 
-$('sign-out').addEventListener('click', async () => {
+// An open, locked journal needs its password next time, so check first.
+$('sign-out').addEventListener('click', () => {
+  if ($('lock-settings').hidden) signOut();
+  else $('leave-dialog').showModal();
+});
+$('leave-yes').addEventListener('click', () => {
+  $('leave-dialog').close();
+  signOut();
+});
+
+async function signOut() {
   $('sign-out').disabled = true;
   const done = await account.signOut().catch(() => false);
   $('sign-out').disabled = false;
@@ -466,7 +476,7 @@ $('sign-out').addEventListener('click', async () => {
   toast(store.draft().text.trim()
     ? 'Signed out. The page you’re still writing is on this device.'
     : 'Signed out. Your pages are in your account.');
-});
+}
 
 $('delete').addEventListener('click', () => $('delete-dialog').showModal());
 $('delete-no').addEventListener('click', () => $('delete-dialog').close());
@@ -488,101 +498,120 @@ for (const button of document.querySelectorAll('dialog .close')) {
   button.addEventListener('click', () => button.closest('dialog').close());
 }
 
-function openForm(dialog, form) {
-  for (const f of $(dialog).querySelectorAll('form')) f.hidden = f.id !== form;
-  if (!$(dialog).open) $(dialog).showModal();
-  $(form).querySelector('input').focus();
-}
-
-// Passwords and codes don't stay in the page once a dialog closes.
-function clearForms(dialog) {
-  for (const f of $(dialog).querySelectorAll('form')) f.reset();
-  for (const p of $(dialog).querySelectorAll('.problem')) p.textContent = '';
-}
-
-// Runs a form's work with its button resting, and shows what it returns, if
-// anything, as the problem.
-function onSubmit(form, problem, work) {
-  $(form).addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const button = $(form).querySelector('[type="submit"]');
-    if (button.disabled) return;
-    button.disabled = true;
-    $(problem).textContent = '';
-    try { $(problem).textContent = (await work()) ?? ''; } finally { button.disabled = false; }
+for (const button of document.querySelectorAll('dialog .peek')) {
+  button.addEventListener('click', () => {
+    const input = button.previousElementSibling;
+    input.type = input.type === 'password' ? 'text' : 'password';
+    button.textContent = input.type === 'password' ? 'Show' : 'Hide';
+    input.focus();
   });
 }
 
-$('lock').addEventListener('click', () => openForm('lock-dialog', 'lock-password'));
-$('lock-dialog').addEventListener('close', () => { clearForms('lock-dialog'); $('code').textContent = ''; });
+// A dialog with one secret in it. `work` returns a problem to show, or nothing
+// when it's done. The secret is wiped from the page as the dialog closes.
+function secretForm(name, work) {
+  const [dialog, form, problem] = [$(`${name}-dialog`), $(`${name}-form`), $(`${name}-problem`)];
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const button = form.querySelector('[type="submit"]');
+    if (button.disabled) return;
+    button.disabled = true;
+    problem.textContent = '';
+    let wrong;
+    try { wrong = await work(form.querySelector('input').value); } catch {
+      wrong = 'That didn’t go through. Check your connection and try again.';
+    }
+    button.disabled = false;
+    if (wrong) problem.textContent = wrong;
+    else dialog.close();
+  });
+  dialog.addEventListener('close', () => {
+    form.reset();
+    problem.textContent = '';
+    form.querySelector('input').type = 'password';
+    form.querySelector('.peek').textContent = 'Show';
+  });
+}
 
-onSubmit('lock-password', 'lock-problem', () => {
-  if ($('new-password').value !== $('same-password').value) return 'Those two don’t match.';
-  $('code').textContent = newRecoveryCode();
-  openForm('lock-dialog', 'lock-code');
+// The same dialog sets the first password and any later one.
+let locking = true;
+function askPassword(first, title, why) {
+  locking = first;
+  $('lock-title').textContent = title;
+  $('lock-why').textContent = why;
+  $('lock-yes').textContent = first ? 'Lock my journal' : 'Save my password';
+  $('lock-dialog').showModal();
+}
+
+$('lock').addEventListener('click', () => askPassword(true, 'Lock my journal',
+  'Choose a password, and nobody else can read your saved pages. Not even us.'));
+
+secretForm('lock', async (password) => {
+  if (locking) {
+    await account.lockJournal(password);
+    toast('Your journal is locked.', 'Save a spare key', showSpareKey);
+  } else {
+    await account.choosePassword(password);
+    toast('Your new password is saved.');
+  }
+});
+
+$('unlock').addEventListener('click', () => $('open-dialog').showModal());
+secretForm('open', async (secret) => {
+  const by = await account.openJournal(secret);
+  if (!by) return 'That didn’t fit. Check it and try again.';
+  if (by === 'recovery') {
+    askPassword(false, 'Choose a new password', 'Your spare key worked, and your journal is open.');
+  }
   return null;
 });
 
+$('lock-settings').addEventListener('click', () => $('settings-dialog').showModal());
+$('change-password').addEventListener('click', () => {
+  $('settings-dialog').close();
+  askPassword(false, 'Change my password', 'Your pages stay locked. Other devices that are already open stay open.');
+});
+
+async function showSpareKey() {
+  $('make-spare').disabled = true;
+  try {
+    $('code').textContent = await account.makeSpareKey();
+    $('spare-dialog').showModal();
+  } catch {
+    toast('That didn’t go through. Check your connection and try again.');
+  }
+  $('make-spare').disabled = false;
+  $('settings-dialog').close();
+}
+$('make-spare').addEventListener('click', showSpareKey);
+$('spare-dialog').addEventListener('close', () => {
+  $('code').textContent = '';
+  $('spare-problem').textContent = '';
+});
 $('copy-code').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText($('code').textContent);
-    $('code-problem').textContent = 'Copied. Paste it somewhere safe.';
+    $('spare-problem').textContent = 'Copied.';
   } catch {
-    $('code-problem').textContent = 'That didn’t copy. Select the code, or download it.';
+    $('spare-problem').textContent = 'That didn’t copy. Try downloading it.';
   }
 });
-
 $('save-code').addEventListener('click', () => {
-  download(new Blob([`Clackety recovery code\n\n${$('code').textContent}\n\nAnyone with this code and your Google account can open your journal. Keep it somewhere safe.\n`],
-    { type: 'text/plain' }), 'clackety-recovery-code.txt');
+  download(new Blob([`Clackety spare key\n\n${$('code').textContent}\n\nIt opens your locked journal if you forget your password. Keep it somewhere safe.\n`],
+    { type: 'text/plain' }), 'clackety-spare-key.txt');
 });
 
-onSubmit('lock-code', 'code-problem', async () => {
-  try {
-    await account.lockJournal($('new-password').value, $('code').textContent);
-  } catch {
-    return 'That didn’t go through. Check your connection and try again.';
-  }
-  $('lock-dialog').close();
-  toast('Your journal is locked.');
-  return null;
+$('lock-off').addEventListener('click', () => {
+  $('settings-dialog').close();
+  $('off-dialog').showModal();
 });
-
-let fitted = '';
-$('unlock').addEventListener('click', () => openForm('open-dialog', 'open-secret'));
-$('open-dialog').addEventListener('close', () => { clearForms('open-dialog'); fitted = ''; });
-
-onSubmit('open-secret', 'open-problem', async () => {
-  const by = await account.openJournal($('secret').value);
-  if (!by) return 'That didn’t fit. Check it and try again.';
-  if (by === 'recovery') {
-    fitted = $('secret').value;
-    openForm('open-dialog', 'open-new');
-  } else {
-    $('open-dialog').close();
-  }
-  return null;
-});
-
-onSubmit('open-new', 'fresh-problem', async () => {
-  try {
-    await account.choosePassword(fitted, $('fresh-password').value);
-  } catch {
-    return 'That couldn’t be saved. Check your connection and try again.';
-  }
-  $('open-dialog').close();
-  toast('Your new password is saved.');
-  return null;
-});
-
-$('lock-off').addEventListener('click', () => $('off-dialog').showModal());
 $('off-yes').addEventListener('click', async () => {
   $('off-yes').disabled = true;
   try {
     await account.unlockJournal();
     toast('The lock is off.');
   } catch {
-    toast('The lock couldn’t be turned off, so your journal is still locked. Check your connection and try again.');
+    toast('The lock couldn’t be turned off. Check your connection and try again.');
   }
   $('off-yes').disabled = false;
   $('off-dialog').close();

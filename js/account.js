@@ -1,7 +1,7 @@
 // Signing in with Google, and saving pages to the account.
 
 import { SUPABASE_KEY, SUPABASE_URL } from './config.js';
-import { changePassword, createLock, keyRing, openLock, openPage, sealPage } from './lock.js';
+import { createLock, keyRing, newSpareKey, openLock, openPage, sealPage, withPassword, withSpareKey } from './lock.js';
 import { forget, sync } from './sync.js';
 
 export const SESSION = 'clackety:session';
@@ -24,7 +24,7 @@ export function createAccount({ store, storage, onStatus, onPages }) {
 
   function report(next) {
     status = next;
-    onStatus({ status, email: user?.email ?? '', locked: Boolean(lock) });
+    onStatus({ status, email: user?.email ?? '', locked: Boolean(lock), spare: Boolean(lock?.recovery_key) });
   }
 
   function load() {
@@ -60,6 +60,15 @@ export function createAccount({ store, storage, onStatus, onPages }) {
     const mine = await keys.get(user.id);
     if (mine?.id !== lock.id) throw Object.assign(new Error('Journal is locked'), { code: 'locked' });
     return mine;
+  }
+
+  async function changeLock(make) {
+    const mine = await findKey();
+    const parts = await make(mine);
+    const { data, error } = await client.from('locks').update(parts).eq('id', lock.id).select('id');
+    if (error || !data.length) throw error ?? new Error('Not changed');
+    Object.assign(lock, parts);
+    report(status);
   }
 
   async function fetchRows(since) {
@@ -203,10 +212,11 @@ export function createAccount({ store, storage, onStatus, onPages }) {
     },
 
     // Every page is replaced by a sealed one in a single step, or none are.
-    async lockJournal(password, code) {
+    async lockJournal(password) {
       if (!(await run())) throw new Error('Not everything is saved yet');
-      if (lock) return; // an earlier try went through, but its answer got lost
-      const made = await createLock(password, code);
+      // An earlier try may have gone through without its answer reaching us.
+      if (lock) return changeLock((mine) => withPassword(lock, mine, password));
+      const made = await createLock(password);
       await keys.set(user.id, made.mine);
       await alone(async () => {
         const rows = (await fetchRows()).filter((row) => !row.deleted);
@@ -218,7 +228,7 @@ export function createAccount({ store, storage, onStatus, onPages }) {
         const { error } = await client.rpc('lock_journal', { new_lock: made.lock, sealed_pages });
         if (error) throw error;
       });
-      await run();
+      return run();
     },
 
     async unlockJournal() {
@@ -247,11 +257,12 @@ export function createAccount({ store, storage, onStatus, onPages }) {
       return found.by;
     },
 
-    async choosePassword(secret, password) {
-      const parts = await changePassword(lock, secret, password);
-      const { data, error } = await client.from('locks').update(parts).eq('id', lock.id).select('id');
-      if (error || !data.length) throw error ?? new Error('Not changed');
-      Object.assign(lock, parts);
+    // Both work on any device where the journal is open.
+    choosePassword: (password) => changeLock((mine) => withPassword(lock, mine, password)),
+    async makeSpareKey() {
+      const code = newSpareKey();
+      await changeLock((mine) => withSpareKey(lock, mine, code));
+      return code;
     },
 
     // The pages on this device stay.

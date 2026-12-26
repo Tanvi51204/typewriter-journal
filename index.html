@@ -74,7 +74,7 @@
       <label id="restore-label" class="button quiet" for="restore">Restore from a download</label>
       <input id="restore" class="sr" type="file" accept=".json,application/json">
       <a href="privacy.html">Privacy</a>
-      <button id="lock-off" class="quiet" type="button" hidden>Turn off the lock</button>
+      <button id="lock-settings" class="quiet" type="button" hidden>Lock settings</button>
       <button id="delete" class="quiet" type="button" hidden>Delete my account</button>
     </div>
   </footer>
@@ -107,59 +107,64 @@
 </dialog>
 
 <dialog id="lock-dialog" aria-labelledby="lock-title">
-  <form id="lock-password">
+  <form id="lock-form">
     <h2 id="lock-title">Lock my journal</h2>
-    <p>Choose a journal password. Your pages are scrambled with it on this device before they’re saved, so nobody else can read them, not even the person who runs Clackety.</p>
+    <p id="lock-why">Choose a password, and nobody else can read your saved pages. Not even us.</p>
     <label for="new-password">Journal password</label>
-    <input id="new-password" type="password" autocomplete="new-password" minlength="10" required>
+    <div class="secret"><input id="new-password" type="password" autocomplete="new-password" minlength="10" required><button class="peek" type="button">Show</button></div>
     <p class="hint">At least 10 characters. A few random words work well.</p>
-    <label for="same-password">Type it again</label>
-    <input id="same-password" type="password" autocomplete="new-password" required>
+    <p>We can’t reset it for you, so pick one you’ll remember.</p>
     <p id="lock-problem" class="problem" role="alert"></p>
-    <button class="main" type="submit">Next</button>
-    <button class="close" type="button">Not now</button>
-  </form>
-  <form id="lock-code" hidden>
-    <h2>Save your recovery code</h2>
-    <p>If you forget your password, this code is the only other way in.</p>
-    <p id="code"></p>
-    <button id="copy-code" type="button">Copy it</button>
-    <button id="save-code" type="button">Download it</button>
-    <p><strong>Nobody can reset your password.</strong> If you lose both, the pages saved in your account can’t be read again.</p>
-    <label class="tick"><input id="code-saved" type="checkbox" required> I’ve saved my recovery code</label>
-    <p id="code-problem" class="problem" role="alert"></p>
     <button id="lock-yes" class="main" type="submit">Lock my journal</button>
     <button class="close" type="button">Not now</button>
   </form>
 </dialog>
 
 <dialog id="open-dialog" aria-labelledby="open-title">
-  <form id="open-secret">
-    <h2 id="open-title">Open your journal</h2>
-    <p>It’s locked. You only need to do this once on this device.</p>
-    <label for="secret">Journal password or recovery code</label>
-    <input id="secret" type="password" autocomplete="current-password" required>
+  <form id="open-form">
+    <h2 id="open-title">Open my journal</h2>
+    <p>You only need to do this once on this device.</p>
+    <label for="secret">Journal password</label>
+    <div class="secret"><input id="secret" type="password" autocomplete="current-password" required><button class="peek" type="button">Show</button></div>
+    <p class="hint">Forgot it? Type your spare key instead, or change the password on a device where your journal is still open.</p>
     <p id="open-problem" class="problem" role="alert"></p>
     <button class="main" type="submit">Open it</button>
     <button class="close" type="button">Not now</button>
   </form>
-  <form id="open-new" hidden>
-    <h2>Choose a new password</h2>
-    <p>Your recovery code worked, and your journal is open. Your code stays the same.</p>
-    <label for="fresh-password">New journal password</label>
-    <input id="fresh-password" type="password" autocomplete="new-password" minlength="10" required>
-    <p class="hint">At least 10 characters. A few random words work well.</p>
-    <p id="fresh-problem" class="problem" role="alert"></p>
-    <button class="main" type="submit">Save it</button>
-    <button class="close" type="button">Keep the old one</button>
-  </form>
+</dialog>
+
+<dialog id="settings-dialog" aria-labelledby="settings-title">
+  <h2 id="settings-title">Lock settings</h2>
+  <div class="choices">
+    <button id="change-password" type="button">Change my password</button>
+    <button id="make-spare" type="button">Save a spare key</button>
+    <button id="lock-off" type="button">Turn off the lock</button>
+  </div>
+  <button class="close quiet" type="button">Close</button>
+</dialog>
+
+<dialog id="spare-dialog" aria-labelledby="spare-title">
+  <h2 id="spare-title">Your spare key</h2>
+  <p>It opens your journal if you forget your password. Keep it somewhere safe. Any older spare key has stopped working.</p>
+  <p id="code"></p>
+  <p id="spare-problem" class="problem" role="status"></p>
+  <button id="save-code" class="main" type="button">Download it</button>
+  <button id="copy-code" type="button">Copy it</button>
+  <button class="close" type="button">Done</button>
 </dialog>
 
 <dialog id="off-dialog" aria-labelledby="off-title">
   <h2 id="off-title">Turn off the lock?</h2>
-  <p>Your saved pages will be unscrambled, so the person who runs Clackety could technically read them again.</p>
+  <p>The person who runs Clackety could technically read your saved pages again.</p>
   <button id="off-yes" class="main" type="button">Turn it off</button>
   <button class="close" type="button">Keep it locked</button>
+</dialog>
+
+<dialog id="leave-dialog" aria-labelledby="leave-title">
+  <h2 id="leave-title">Remember your password?</h2>
+  <p>You’ll need your journal password to open your pages again after you sign out.</p>
+  <button id="leave-yes" class="main" type="button">Sign out</button>
+  <button class="close" type="button">Stay signed in</button>
 </dialog>
 
 <div id="toast" role="status"><span id="toast-text"></span><button id="toast-undo" type="button" hidden></button></div>
