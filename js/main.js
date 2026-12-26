@@ -288,7 +288,11 @@ $('sound').addEventListener('click', () => {
 
 function showAccount({ status, email }) {
   const inside = ['saving', 'saved', 'behind'].includes(status) && email;
-  $('account').hidden = false;
+  // The invitation to sign in sits above the pages; once inside, the pages come first.
+  const [box, months] = [$('account'), $('months')];
+  if (inside && box.previousElementSibling !== months) months.after(box);
+  if (!inside && box.nextElementSibling !== months) months.before(box);
+  box.hidden = false;
   $('sign-in').hidden = Boolean(inside);
   $('sign-out').hidden = !inside;
   $('delete').hidden = !inside;
