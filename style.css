@@ -115,8 +115,6 @@ dialog button { margin: 0 8px 8px 0; }
 #picture text { font-family: var(--hand); }
 #picture .sheet { transition: transform .2s; }
 #picture:hover .sheet { transform: translateY(-12px); }
-#welcome.used { min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(0, min(420px, 42vw)); }
-#welcome.used h1 { font-size: clamp(min(36px, 10.5vw), 4.6vw, 56px); }
 #view-desk footer { margin-top: 48px; padding-top: 22px; border-top: 1px solid rgb(89 10 28 / .3); }
 #view-desk footer p { max-width: 66ch; margin: 0 0 16px; }
 
@@ -148,7 +146,7 @@ dialog button { margin: 0 8px 8px 0; }
   .writing .brand { display: none; }
   .writing header nav { width: 100%; justify-content: space-between; }
   header nav a, #sound { padding: 0 6px; }
-  #welcome, #welcome.used { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: 12px; min-height: 0; }
+  #welcome { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: 12px; min-height: 0; }
   #months ol { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: 12px; }
 }
 @media (max-width: 720px) { #keys div:nth-child(n) { translate: 0; } #keys div:nth-child(3) { translate: 4px; } header nav a, header button { white-space: nowrap; } }

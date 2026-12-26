@@ -99,7 +99,7 @@ function card(page) {
 
 // The typewriter on the landing page is the one way in to writing. Its paper
 // shows whether today's page is blank, begun or done.
-function showWelcome(used) {
+function showWelcome() {
   const draft = store.draft();
   let state = ['+', 'Click the typewriter to look back on today.', 'Write today’s page', 'write'];
   if (draft.text.trim() !== '') {
@@ -113,12 +113,11 @@ function showWelcome(used) {
   $('today-was').hidden = finishedToday();
   $('picture').setAttribute('aria-label', label);
   $('picture').href = `#${target}`;
-  $('welcome').classList.toggle('used', used);
 }
 
 function showDesk() {
   const pages = store.pages();
-  showWelcome(pages.length > 0);
+  showWelcome();
   $('months').replaceChildren(...Array.from(groupByMonth(pages), ([month, list]) => element('section', {},
     element('h2', { textContent: monthName(`${month}-01`) }),
     element('ol', {}, ...list.map((p) => element('li', {}, card(p)))))));
