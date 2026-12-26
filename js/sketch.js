@@ -284,17 +284,56 @@ const things = {
   },
 };
 
+things.books = (p) => {
+  let y = 0;
+  for (const [x, w, h, cover, band] of [[4, 150, 26, INK, BUTTER], [14, 128, 22, BUTTER, INK], [0, 140, 24, PAPER, INK]]) {
+    y -= h;
+    p.shape(box(x, y, w, h, 4), cover, { dx: 0, dy: 0, width: 2.4 });
+    for (const at of [x + 14, x + w - 16]) p.stroke([[at, y + 2], [at, y + h - 2]], { width: 1.6, passes: 1, color: band });
+  }
+};
+
+function wood(p, width, height, edge, grain = INK) {
+  p.shape([[-30, edge + 4], [width + 30, edge - 4], [width + 30, height + 30], [-30, height + 30]], SHADE, { dx: 0, dy: 0, width: 3 });
+  for (let y = edge + 46, i = 0; y < height; y += 50, i++) {
+    p.stroke(Array.from({ length: Math.ceil(width / 45) + 2 }, (_, k) => [k * 45 - 10, y + Math.sin(k * 0.5 + i * 2) * 5]), { width: 1.2, passes: 1, color: grain });
+  }
+}
+
+function stand(p, placed) {
+  placed.forEach(({ thing, x, y, scale }, i) => {
+    const group = p.add('g', { class: thing, transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${scale.toFixed(3)})` });
+    things[thing](pen(group, 40 + i));
+  });
+}
+
+// My pages: a string for every row of pages, and the desk below them.
+export function drawLines(svg, { width, height, edge, strings, placed }) {
+  begin(svg, width, height);
+  const p = pen(svg, 19);
+  // Small print sits on this desk, so its grain is fainter.
+  wood(p, width, height, edge, '#cba93f');
+  for (const at of strings) {
+    p.stroke(Array.from({ length: 41 }, (_, i) => [(i * width) / 40, at((i * width) / 40)]), { width: 2.4 });
+  }
+  stand(p, placed);
+}
+
+// Pegs go on their own sheet, in front of the pages.
+export function drawPegs(svg, { width, height, pegs }) {
+  begin(svg, width, height);
+  pegs.forEach(({ x, y, empty }, i) => {
+    const p = pen(svg, 50 + i);
+    p.shape(box(x - 7, y - 14, 14, 38, 3), empty ? PAPER : BUTTER, { dx: 0, dy: 0 });
+    p.stroke([[x - 7, y + 2], [x + 7, y + 2]], { passes: 1 });
+  });
+}
+
 // The desk behind the landing page. `edge` is where the desk starts, `placed`
 // says where each thing stands.
 export function drawDesk(svg, { width, height, edge, placed }) {
   begin(svg, width, height);
   const p = pen(svg, 31);
-  p.shape([[-30, edge + 4], [width + 30, edge - 4], [width + 30, height + 30], [-30, height + 30]], SHADE, { dx: 0, dy: 0, width: 3 });
-  for (let y = edge + 46, i = 0; y < height; y += 50, i++) {
-    p.stroke(Array.from({ length: Math.ceil(width / 45) + 2 }, (_, k) => [k * 45 - 10, y + Math.sin(k * 0.5 + i * 2) * 5]), { width: 1.2, passes: 1 });
-  }
-  placed.forEach(({ thing, x, y, scale }, i) => {
-    const group = p.add('g', { class: thing, transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${scale.toFixed(3)})` });
-    things[thing](pen(group, 40 + i));
-  });
+  wood(p, width, height, edge);
+  stand(p, placed);
 }

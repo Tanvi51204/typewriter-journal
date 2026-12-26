@@ -1,7 +1,7 @@
 import { createStore, memoryStorage } from './store.js';
 import { isDay, longDate, monthName, shortDate, dayOf } from './dates.js';
 import { inkedText } from './ink.js';
-import { drawDesk, drawTypewriter } from './sketch.js';
+import { drawDesk, drawLines, drawPegs, drawTypewriter } from './sketch.js';
 import { available, createAccount, SESSION } from './account.js';
 import * as sound from './sound.js';
 import * as typewriter from './typewriter.js';
@@ -99,8 +99,7 @@ function card(page) {
   const a = element('a', { className: 'card paper', href: `#page-${page.day}` },
     element('time', { dateTime: page.day, textContent: shortDate(page.day) }),
     element('p', { textContent: page.text.slice(0, 700), ariaHidden: 'true' }));
-  a.style.setProperty('--tilt', `${((seed % 9) - 4) * 0.8}deg`);
-  a.style.setProperty('--nudge', `${(seed % 5) * 2 - 4}px`);
+  a.style.setProperty('--tilt', `${((seed % 9) - 4) * 0.45}deg`);
   if (page.day === landed) a.classList.add('landed');
   return a;
 }
@@ -149,6 +148,68 @@ function setDesk() {
 const deskSize = new ResizeObserver(setDesk);
 for (const id of ['view-desk', 'welcome', 'picture']) deskSize.observe($(id));
 document.fonts?.ready.then(setDesk);
+
+// Hangs My pages on strings above the desk, one string to a row.
+function hangPages() {
+  const main = $('view-pages');
+  if (main.hidden) return;
+  const width = document.documentElement.clientWidth;
+  const top = main.getBoundingClientRect().top;
+  const place = (el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top - top, right: r.right };
+  };
+  const string = (y) => (x) => y - 16 + 18 * Math.min(1, width / 1000) * Math.sin((Math.PI * x) / width);
+  const strings = [];
+  const pegs = [];
+  let row = null;
+  let last = null;
+  for (const item of document.querySelectorAll('#months li')) {
+    const at = place(item);
+    if (row === null || Math.abs(at.y - row) > 2) {
+      row = at.y;
+      strings.push(string(row));
+    }
+    const y = strings.at(-1)(at.x);
+    item.firstElementChild.style.setProperty('--drop', `${(y - row + 10).toFixed(1)}px`);
+    pegs.push({ x: at.x, y });
+    last = at;
+  }
+  // Empty pegs wait on the first string until it's full.
+  const list = document.querySelector('#months ol');
+  if (list) {
+    const style = getComputedStyle(list);
+    const columns = style.gridTemplateColumns.split(' ').map(parseFloat);
+    const step = columns[0] + parseFloat(style.columnGap);
+    for (let i = list.children.length; i < columns.length; i++) {
+      const x = pegs[0].x + step * i;
+      pegs.push({ x, y: strings[0](x), empty: true });
+    }
+  } else {
+    strings.push(string(place($('empty')).y + 40));
+    for (let x = Math.min(110, width / 6); x < width - 20; x += Math.min(170, width / 3)) pegs.push({ x, y: strings[0](x), empty: true });
+  }
+
+  const narrow = width <= 720;
+  const scale = narrow ? 0.66 : Math.min(1, width / 1100);
+  const right = main.getBoundingClientRect().right - parseFloat(getComputedStyle(main).paddingRight);
+  const first = narrow ? 252 : 382;
+  // Make room for the things on the desk when pages hang right above them.
+  $('months').style.marginBottom = `${last && last.right > right - first * scale - 16 ? 84 + 190 * scale : 84}px`;
+  const base = signedIn && accountKnown ? $('account') : main.querySelector('footer');
+  const edge = place(base).y - 34;
+  const placed = [
+    ...(narrow ? [] : [{ thing: 'mug', x: right - 382 * scale }]),
+    { thing: 'books', x: right - 252 * scale },
+    { thing: 'vase', x: right - 77 * scale },
+  ].map((item) => ({ ...item, y: edge + 21 * scale, scale }));
+  const height = main.offsetHeight;
+  drawLines($('line-art'), { width, height, edge, strings, placed });
+  drawPegs($('peg-art'), { width, height, pegs });
+}
+const lineSize = new ResizeObserver(hangPages);
+for (const id of ['view-pages', 'months', 'account']) lineSize.observe($(id));
+document.fonts?.ready.then(hangPages);
 
 function showPages() {
   const pages = store.pages();
@@ -336,6 +397,7 @@ function placeAccount() {
     $('welcome').after(box);
   }
   box.hidden = !accountKnown;
+  hangPages();
 }
 
 function showAccount({ status, email }) {

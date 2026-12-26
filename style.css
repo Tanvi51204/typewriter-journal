@@ -86,7 +86,7 @@ body.writing { height: var(--view, 100dvh); min-height: 0; overflow: clip; displ
 #account { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 32px; padding: 14px 20px; border: 2px solid currentColor; border-radius: 14px 5px 12px 6px / 6px 13px 5px 14px; }
 #account p { flex: 1 1 260px; margin: 0; overflow-wrap: anywhere; }
 #view-desk footer { font-size: 15px; }
-#view-pages > #account { margin-top: 0; }
+#view-pages > #account { margin-top: 0; background: var(--paper); }
 #small { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; font-size: 15px; }
 #small a, #view-desk footer a { display: inline-flex; align-items: center; min-height: 44px; }
 #small .quiet { margin: 0; }
@@ -97,10 +97,10 @@ dialog button { margin: 0 8px 8px 0; }
 #policy h1 { font-size: clamp(36px, 5vw, 52px); }
 #policy h2 { margin-top: 32px; font-size: 24px; }
 #view-desk, #view-pages, #view-read { width: min(1240px, 100%); margin: 0 auto; padding: clamp(16px, 3vw, 36px) clamp(16px, 4vw, 48px) 110px; }
-#months section { margin-top: 40px; content-visibility: auto; contain-intrinsic-size: auto 420px; }
+#months section { margin-top: 40px; }
 #months h2 { font-size: 25px; }
-#months ol { list-style: none; margin: 0; padding: 26px 14px 30px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 30px 14px; }
-.card { display: block; height: 218px; padding: 16px 16px 0; overflow: hidden; text-decoration: none; rotate: var(--tilt); translate: var(--nudge) 0; box-shadow: 4px 5px 0 rgb(89 10 28 / .18); transition: rotate .18s, scale .18s; }
+#months ol { list-style: none; margin: 0; padding: 40px 14px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 52px 14px; }
+.card { display: block; height: 218px; padding: 24px 16px 0; overflow: hidden; text-decoration: none; rotate: var(--tilt); translate: 0 var(--drop, 0); box-shadow: 4px 5px 0 rgb(89 10 28 / .18); transition: rotate .18s, scale .18s; }
 .card:hover, .card:focus-visible { rotate: 0deg; scale: 1.06; position: relative; z-index: 1; }
 .card time { display: block; font: 500 15px/1.2 Poppins, sans-serif; margin-bottom: 10px; }
 .card p { margin: 0; font-size: 8.5px; line-height: 13px; white-space: pre-wrap; overflow-wrap: anywhere; opacity: .85; }
@@ -123,15 +123,17 @@ dialog button { margin: 0 8px 8px 0; }
 #view-desk footer { align-self: flex-end; margin-top: auto; padding-top: 8px; }
 #view-desk footer a { text-decoration: none; }
 #view-desk footer a:hover { text-decoration: underline; }
-#view-pages footer { margin-top: 48px; padding-top: 22px; border-top: 1px solid rgb(89 10 28 / .3); }
 #view-pages footer p { max-width: 66ch; margin: 0 0 16px; }
 
 /* A short pile still leaves the account and the small links at the foot of the screen. */
-#view-pages { display: flex; flex-direction: column; min-height: calc(100vh - 65px); min-height: calc(100dvh - 65px); padding-bottom: 24px; }
+#view-pages { position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: calc(100vh - 65px); min-height: calc(100dvh - 65px); padding-bottom: 24px; }
 #view-pages > #months + #account { margin-top: auto; }
 #view-pages #months + footer { margin-top: auto; }
-#view-pages #account + footer { margin-top: 28px; }
-#months { margin-bottom: 40px; }
+#view-pages #account + footer { margin-top: 12px; }
+#empty { margin: 0; padding-top: 110px; }
+#line-art, #peg-art { position: absolute; top: 0; left: calc(50% - 50vw); width: 100vw; height: 100%; pointer-events: none; }
+#line-art { z-index: -1; }
+#peg-art { z-index: 2; }
 
 /* Reading */
 #view-read { max-width: 1156px; }
