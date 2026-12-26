@@ -105,13 +105,12 @@ function showWelcome(used) {
   if (draft.text.trim() !== '') {
     state = ['keep writing…', `${longDate(draft.day)} is still in the typewriter. Click it to carry on.`, 'Keep writing', 'write'];
   } else if (finishedToday()) {
-    state = ['done for today', 'Noted. See you tomorrow.', 'Read today’s page', `page-${store.today()}`];
+    state = ['done for today', 'To be continued tomorrow.', 'Read today’s page', `page-${store.today()}`];
   }
   const [paper, prompt, label, target] = state;
   drawTypewriter($('picture').querySelector('svg'), paper);
   $('prompt').textContent = prompt;
-  $('today-was').textContent = finishedToday() ? 'today was a lot.' : 'today was…';
-  $('today-was').classList.toggle('open', !finishedToday());
+  $('today-was').hidden = finishedToday();
   $('picture').setAttribute('aria-label', label);
   $('picture').href = `#${target}`;
   $('welcome').classList.toggle('used', used);
