@@ -33,7 +33,7 @@ function saving(change) {
   try {
     return { value: change() };
   } catch {
-    trouble('That couldn’t be saved: this browser’s storage is full. Download a backup from the desk, and copy anything new somewhere safe.');
+    trouble('That couldn’t be saved: this browser’s storage is full. Download a backup from the landing page, and copy anything new somewhere safe.');
     return null;
   }
 }
@@ -48,8 +48,7 @@ function route() {
   const day = hash.startsWith('page-') ? hash.slice(5) : null;
   if (isDay(day) && store.page(day)) return { view: 'read', day };
   if (hash === 'write') return { view: 'write' };
-  if (hash === 'desk' || day) return { view: 'desk' };
-  return { view: finishedToday() ? 'desk' : 'write' };
+  return { view: 'desk' };
 }
 
 function finishedToday() {
@@ -60,8 +59,7 @@ function show() {
   const { view, day } = route();
   for (const id of ['write', 'desk', 'read']) $(`view-${id}`).hidden = id !== view;
   document.body.classList.toggle('writing', view === 'write');
-  $('to-write').hidden = view === 'write';
-  $('to-desk').hidden = view === 'desk';
+  $('to-home').hidden = view === 'desk';
   if (view === 'write') showWriting();
   if (view === 'desk') showDesk();
   if (view === 'read') showPage(day);
@@ -95,21 +93,41 @@ function card(page) {
   return a;
 }
 
-function showDesk() {
+// The first paper on the landing page: start today's page, carry on with it,
+// or come back tomorrow.
+function todayCard() {
   const draft = store.draft();
-  const waiting = draft.text.trim() !== '';
-  $('waiting').hidden = !waiting;
-  $('waiting').firstChild.textContent = `${longDate(draft.day)} is still in the typewriter`;
-
-  const pages = store.pages();
-  const months = Map.groupBy ? Map.groupBy(pages, (p) => p.day.slice(0, 7)) : groupByMonth(pages);
-  $('months').replaceChildren(...Array.from(months, ([, list]) => element('section', {},
-    element('h2', { textContent: monthName(list[0].day) }),
-    element('ol', {}, ...list.map((p) => element('li', {}, card(p)))))));
-  if (!pages.length) {
-    const blank = element('a', { className: 'card paper', href: '#write', textContent: waiting ? 'Finish today’s page and it lands here.' : 'Nothing here yet. Write your first page.' });
-    $('months').append(element('div', { id: 'empty' }, blank));
+  let el;
+  if (draft.text.trim() !== '') {
+    el = element('a', { className: 'card paper going', href: '#write' },
+      element('time', { dateTime: draft.day, textContent: shortDate(draft.day) }),
+      element('p', { textContent: draft.text.slice(0, 700), ariaHidden: 'true' }),
+      element('b', { textContent: 'Keep writing' }));
+  } else if (finishedToday()) {
+    el = element('div', { className: 'card today rest', textContent: 'Today’s page is done. The next one opens tomorrow.' });
+  } else {
+    el = element('a', { className: 'card today', href: '#write' },
+      element('b', { textContent: '+', ariaHidden: 'true' }), 'Write today’s page');
   }
+  el.style.setProperty('--tilt', '-1.5deg');
+  return el;
+}
+
+function showDesk() {
+  const pages = store.pages();
+  const fresh = !pages.length && store.draft().text.trim() === '';
+  $('welcome').hidden = !fresh;
+  $('home-title').hidden = fresh;
+  $('months').hidden = fresh;
+
+  const thisMonth = store.today().slice(0, 7);
+  const months = groupByMonth(pages);
+  if (!months.has(thisMonth)) months.set(thisMonth, []);
+  const newestFirst = [...months].sort(([a], [b]) => (a < b ? 1 : -1));
+  $('months').replaceChildren(...newestFirst.map(([month, list]) => element('section', {},
+    element('h2', { textContent: monthName(`${month}-01`) }),
+    element('ol', {}, ...[...(month === thisMonth ? [todayCard()] : []), ...list.map(card)]
+      .map((c) => element('li', {}, c))))));
   landed = null;
 }
 
@@ -205,7 +223,7 @@ $('pull').addEventListener('click', async () => {
   await typewriter.pullOut();
   pulling = false;
   landed = day;
-  go('desk');
+  go('home');
   toast('Page finished. It’s locked from now on.', 'Put it back', () => {
     const done = saving(() => store.unfinish(day));
     if (done?.value) go('write');
@@ -226,7 +244,7 @@ $('add-note').addEventListener('submit', (e) => {
 $('throw').addEventListener('click', () => {
   const page = store.throwAway(reading);
   if (!page) return;
-  go('desk');
+  go('home');
   toast('Page thrown away.', 'Take it back out', () => {
     if (store.page(page.day)) {
       toast('There’s already a new page for that day.');
@@ -282,10 +300,17 @@ function catchUp() {
   if (!filed && today === shownDay) return;
   shownDay = today;
   show();
-  if (filed) toast(`${longDate(filed)} was still in the typewriter, so it’s now on your desk.`);
+  if (filed) toast(`${longDate(filed)} was still in the typewriter, so it’s been filed with your other pages.`);
 }
 
 addEventListener('hashchange', show);
+// Phones only open the keyboard if the paper gets focus during the tap itself.
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('a[href="#write"]') || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  go('write');
+  show();
+});
 document.addEventListener('visibilitychange', () => { if (!document.hidden) catchUp(); });
 addEventListener('pageshow', (e) => { if (e.persisted) { catchUp(); show(); } });
 setInterval(catchUp, 60000);

@@ -57,7 +57,7 @@ export function createStore(storage, now = Date.now) {
     write(DRAFT, { day, text, updatedAt: now() });
   }
 
-  // Locks the draft and puts it on the desk. Returns its day, or null if blank.
+  // Locks the draft and files it with the finished pages. Returns its day, or null if blank.
   function finish() {
     const d = draft();
     if (blank(d.text)) return null;
