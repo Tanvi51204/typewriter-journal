@@ -7,6 +7,7 @@ import * as sound from './sound.js';
 import * as typewriter from './typewriter.js';
 
 const $ = (id) => document.getElementById(id);
+const TITLE = document.title;
 
 let keeping = true; // false when the browser won't store anything
 
@@ -76,7 +77,7 @@ function show() {
   // Coming back from reading a page, stay where you were in the pile.
   if (view !== lastView && lastView !== 'read' && view !== 'write') scrollTo(0, 0);
   lastView = view;
-  document.title = { read: `${day && shortDate(day)} · Clackety`, pages: 'My pages · Clackety' }[view] ?? 'Clackety';
+  document.title = { read: `${day && shortDate(day)} · Clackety`, pages: 'My pages · Clackety' }[view] ?? TITLE;
 }
 
 function showWriting() {
